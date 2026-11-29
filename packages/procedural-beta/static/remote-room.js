@@ -19,6 +19,40 @@ const ok = body => ({ status: 200, body });
 const errorResult = error => ({ status: error.status || 503, body: { error: error.message || 'Online session unavailable.' } });
 const staleView = state => state && ({ ...state, available: false, running: false, radio: { phase: 'idle' }, df: null });
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+// Reuse the desk's sign-in for PIN retries and new exercises. Admission belongs to a particular room.
+export async function openOnlineDesk(login, {serviceFor, remembered, localId, hostKey, storage = sessionStorage}) {
+  const student = login.role === 'student';
+  const key = student ? 'atc-procedural-controller-auth' : 'atc-procedural-instructor-auth';
+  const name = student ? String(login.name || '').trim() : '';
+  if (!student && remembered?.clientId) {
+    const service = serviceFor(remembered.clientId);
+    const opened = await service.call('claim', remembered.id, {hostKey, localId});
+    return {clientId: remembered.clientId, service, opened};
+  }
+  let entry;
+  try { entry = JSON.parse(storage.getItem(key)); } catch { /* Start a fresh desk for a damaged record. */ }
+  function newIdentity() {
+    entry = {id: crypto.randomUUID(), name};
+    storage.setItem(key, JSON.stringify(entry));
+  }
+  if (!entry?.id || entry.name !== name) newIdentity();
+  let service = serviceFor(entry.id);
+  if (!student) {
+    const opened = await service.call('create', null, {hostKey, localId});
+    return {clientId: entry.id, service, opened};
+  }
+  const request = {pin: login.pin, name};
+  let opened = await service.call('join', null, request);
+  // A prior member may still have a seat or a rejected record after the PIN rotates.
+  // A fresh join must go through admission even in that case. A page reload restores separately.
+  if (['admitted', 'ready', 'rejected'].includes(opened.room?.status)) {
+    newIdentity();
+    service = serviceFor(entry.id);
+    opened = await service.call('join', null, request);
+  }
+  if (opened.room?.status !== 'waiting') throw new Error('Could not request fresh admission. Ask the instructor for the current PIN.');
+  return {clientId: entry.id, service, opened};
+}
 export function createRemoteRoom({ service, local, session, now = Date.now, schedule = setTimeout, cancel = clearTimeout }) {
   const cloud = session.cloud;
   let room, state, sequence = cloud.sequence || 0, syncedAt = 0, syncJob, timer, started = false, stopped = false, lastError;
@@ -88,6 +122,11 @@ export function createRemoteRoom({ service, local, session, now = Date.now, sche
     try { await sync(); } catch { /* Six seconds without a heartbeat pauses the worker. */ }
     scheduleCycle();
   }
+  async function syncChanges() {
+    // The current heartbeat may already have sampled the previous scope or room state.
+    if (syncJob) await syncJob.catch(() => {});
+    return sync();
+  }
   function scheduleCycle() {
     if (!started || stopped) return;
     // Newly processed commands already have authoritative worker receipts.
@@ -102,7 +141,7 @@ export function createRemoteRoom({ service, local, session, now = Date.now, sche
         if (method === 'POST') {
           const result = await call(body.action, { studentId: body.studentId });
           room = result.room;
-          if (!host && body.action === 'ready') await sync();
+          if (!host && body.action === 'ready') await syncChanges();
         }
         if (!room) await sync();
         return ok({ ...room, meetingUrl: host ? meetingUrl : room?.status === 'ready' ? state?.meetingUrl || '' : '' });
@@ -111,7 +150,7 @@ export function createRemoteRoom({ service, local, session, now = Date.now, sche
         if (!host || method !== 'POST') return { status: 403, body: { error: 'Instructor control required.' } };
         meetingUrl = normalizeMeetUrl(body?.meetingUrl);
         session.meetingUrl = meetingUrl;
-        try { await sync(); } catch { /* Keep the link and retry through the existing room exchange. */ }
+        try { await syncChanges(); } catch { /* Keep the link and retry through the existing room exchange. */ }
         return ok({ meetingUrl, shared: !lastError });
       }
       if (path === 'state') {
@@ -132,7 +171,7 @@ export function createRemoteRoom({ service, local, session, now = Date.now, sche
           }
           const result = await local(path, body);
           // A failed cloud connection must not turn an accepted local command into a retry.
-          if (result.status === 200) { try { await sync(); } catch { /* Paused automatically if the link stays down. */ } }
+          if (result.status === 200) { try { await syncChanges(); } catch { /* Paused automatically if the link stays down. */ } }
           return result;
         }
         const queued = await call('command', { command: body });

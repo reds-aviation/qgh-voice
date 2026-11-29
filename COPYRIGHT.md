@@ -22,7 +22,7 @@ https://github.com/reds-aviation/qgh-voice
 
 Use the source revision for the version being distributed or hosted. CPAL sections 3 and 15 set out source availability, distribution and external deployment requirements. Redistributors must provide an accurate source location for their own modifications; merely linking to the original project does not supply their modified source.
 
-The current app is available at https://reds-aviation.github.io/qgh-voice/ and https://voice-qgh-reds.netlify.app/.
+The public web app is available at https://voice-qgh-reds.netlify.app/.
 
 ## Earlier MIT releases
 

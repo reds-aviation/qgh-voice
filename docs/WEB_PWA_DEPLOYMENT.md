@@ -46,13 +46,11 @@ The verification command creates a fresh `apps/web/dist` package before checking
 
 The output directory is `apps/web/dist`. The build copies only the current entry, single-aircraft, tactical, CSS, JavaScript, and font files, then adds the PWA files. It intentionally excludes the stale `screens` folder, local runtime state, tests, installers, and native signing material.
 
-## 3. Deploy with GitHub Pages
+## 3. Deploy with Netlify
 
-The repository includes a GitHub Actions deployment workflow. In the repository's **Settings** → **Pages**, select **GitHub Actions** as the build and deployment source. A push to `main` builds the PWA and deploys it to:
+The existing Netlify site tracks `main`. Its settings in `netlify.toml` build the full suite with `node scripts/build-web.mjs` and publish `apps/web/dist`. Share the [public app address](https://voice-qgh-reds.netlify.app/).
 
-`https://reds-aviation.github.io/qgh-voice/`
-
-Wait for the **Deploy ATS SIM BOX to GitHub Pages** workflow to complete, then run the checks in the next section before sharing the URL.
+The GitHub Pages workflow publishes a redirect for previous links. Verify the public Netlify app and check that a previous Pages exercise link opens the corresponding Netlify page.
 
 Before relying on the public deployment, protect `main` in **Settings** → **Branches**: require pull requests, require the **Validate QGH source / validate** and **Android Gradle Wrapper Integrity / Validate Gradle wrapper** checks to pass, require branches to be up to date, and restrict bypass permissions. In **Settings** → **Environments** → **github-pages**, restrict deployments to the protected `main` branch. The workflow itself also refuses to deploy a manually selected non-`main` branch.
 
@@ -139,7 +137,7 @@ The PWA release record is the shared version source. For every simulator release
    ~~~
 
 3. Run the web tests and the platform-specific checks, then build a fresh Windows installer and signed Android package from that protected commit.
-4. Push or merge the reviewed release to `main`. GitHub Pages automatically deploys the PWA after its version check passes.
+4. Push or merge the reviewed release to `main` and confirm that Netlify serves the tested PWA and GitHub Pages forwards old links.
 5. Publish or distribute the tested native packages through the approved channel. Native installers are not silently updated by the PWA.
 
 The web build injects the shared release version into the cache name, entry-page label, and asset-version references. Existing installed PWAs show a user-controlled update notice when the new service worker is ready; they never force-reload an active exercise.

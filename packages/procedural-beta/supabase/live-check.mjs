@@ -27,7 +27,8 @@ try {
     const room=await clients[n].call('create',null,{localId:randomUUID(),hostKey});
     opened.push({service:clients[n],id:room.id,hostKey});
     const driver=createRemoteRoom({service:clients[n],local:(path,body,method)=>port.request(path,body,auth,method),session:{...auth,cloud:{id:room.id,hostKey}}});
-    hosts.push({driver,port,auth,room,hostKey}); await driver.sync();
+    // Keep both instructor heartbeats running while the other room is being set up.
+    hosts.push({driver,port,auth,room,hostKey}); await driver.start();
     const joined=await clients[n+2].call('join',null,{pin:room.pin,name:`Release check controller ${n+1}`});
     assert.equal(joined.id,room.id);
     assert.equal((await clients[n+2].call('poll',room.id)).state,null);

@@ -18,7 +18,7 @@ The web build rejects a ready configuration without a valid ID, duration and mea
 
 Follow the normal release workflow: refresh changed guide and tour asset hashes in the Procedural manifest, run the focused tutorial/guide/header tests and the hosted suite build with `QGH_PROCEDURAL_BETA=1`, and preserve its generated guides. `scripts/build-web.mjs` injects the player into web packages only; native packages retain the written guide and their existing local clips.
 
-Check the actual upload on both GitHub Pages and Netlify before announcing it:
+Check the uploaded tutorial in the [public Training Guide](https://voice-qgh-reds.netlify.app/training-centre.html) before announcing it.
 
 - Home **Tutorial** opens Training Centre **Demonstrations**; written guidance works without the video.
 - The player loads only on a deliberate action. Play, chapter selection, captions, full screen and the external link work with the real uploaded course.

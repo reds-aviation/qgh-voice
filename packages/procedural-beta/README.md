@@ -1,6 +1,6 @@
 # ATS SIM BOX · Version 1 — Procedural
 
-Procedural control is included in the same ATS SIM BOX Version 1 build on GitHub Pages and Netlify. This device/offline shares the authoritative Go WebAssembly engine through a SharedWorker on one PC, in the same browser profile and site address. Online room connects different devices through the configured service, with internet on both. This is a training simulator, not an operational ATC service.
+Open [Procedural control on ATS SIM BOX](https://voice-qgh-reds.netlify.app/procedural-beta/). This device/offline shares the authoritative Go WebAssembly engine through a SharedWorker on one PC, in the same browser profile and site address. Online room connects different devices through the configured service, with internet on both. This is a training simulator, not an operational ATC service.
 
 The instructor generates 1–20 aircraft, admits students by PIN, and controls the exercise. Students receive the explicit student projection, including transmission-only D/F and instructor-selected chart layers, without radar truth. Maps and checkpoints use browser storage. Commands and deduplication receipts commit together before acknowledgement. Loss of instructor, storage failure or a suspended browser pauses the exercise. Logout discards this tab's recovery and leaves its session; saved exercise libraries remain. Export portable scenarios before clearing browser storage. The first page load requires connectivity.
 

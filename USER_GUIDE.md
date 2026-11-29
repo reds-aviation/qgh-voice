@@ -132,4 +132,4 @@ This v4.4.3 candidate updates the web app first. Windows and Android packages wi
 
 ## Support and licence
 
-Copyright (c) 2026 Flt Lt Balaram Reddy, Service No. 38703. QGH Simulator code is available under the MIT License; bundled third-party voices and dependencies retain their own notices. [Open Reds QGH Simulator](https://reds-aviation.github.io/qgh-voice/) or visit the [source repository](https://github.com/reds-aviation/qgh-voice).
+Copyright (c) 2026 Flt Lt Balaram Reddy, Service No. 38703. The current application code is available under CPAL-1.0. Bundled third-party voices and dependencies have their own notices. [Open ATS SIM BOX](https://voice-qgh-reds.netlify.app/) · [Source repository](https://github.com/reds-aviation/qgh-voice) · [Licence and attribution](COPYRIGHT.md)

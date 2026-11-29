@@ -40,6 +40,26 @@ test('Saarthi gives a worked example on follow-up and distinguishes the availabl
   assert.match(matchGuideQuestion('Hello Gyani').text,/Saarthi/);
 });
 
+test('Saarthi gives users the Netlify app address and explains moving a previous installation', () => {
+  for (const question of ['Which public app link should I send?', 'How do I replace my old GitHub installation?']) {
+    const answer = matchGuideQuestion(question, 'suite');
+    assert.equal(answer.intent, 'install-web-app');
+    assert.match(answer.text, /https:\/\/voice-qgh-reds\.netlify\.app\//);
+    assert.match(answer.text, /download the setup there and import it on Netlify/);
+  }
+});
+
+test('online room troubleshooting distinguishes an outage from a rejected PIN', () => {
+  for (const topic of ['procedural', 'qgh-instructor', 'sra']) {
+    for (const question of ['Why is the online room not working?', 'Cannot reach the online room service', 'The online room service took too long to respond']) {
+      const answer = matchGuideQuestion(question, topic);
+      assert.equal(answer.intent, 'online-recovery', question);
+      assert.match(answer.text, /internet access on both devices/);
+      assert.match(answer.text, /rejects a PIN, check the six digits/);
+    }
+  }
+});
+
 test('tutorial help distinguishes recorded playback from maintained current guidance',()=>{
   for(const topic of ['suite','qgh-individual','qgh-instructor','procedural','sra']){
     for(const question of ['Where is the full tutorial?','How do I jump to a video chapter?','Does the YouTube tutorial work offline?']){

@@ -95,22 +95,22 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     const identityKey = student ? 'atc-suite-student-auth' : 'atc-suite-host-auth';
     let clientId = sessionStorage.getItem(identityKey);
     if (!clientId) { clientId = crypto.randomUUID(); sessionStorage.setItem(identityKey,clientId); }
-    const service = createRemoteService(remoteConfig, clientId, { rpc: 'atc_suite_session' });
-    const auth = await service.authenticate();
-    return { service, senderId: auth.user.id };
+    return createRemoteService(remoteConfig, clientId, { rpc: 'atc_suite_session' });
   }
   async function prepareHost(sessionApi, onStatus, recovery) {
-    const { service, senderId } = await client(), hostKey = crypto.randomUUID();
+    const service = await client(), hostKey = crypto.randomUUID();
     const room = recovery?.room?.hostKey ? recovery.room : await service.call('create', null, { hostKey });
+    const { user } = await service.authenticate();
     if (!room.hostKey) room.hostKey = hostKey;
     const transport = createTransport({ service, room, host: true, sessionApi, initialCursor: recovery?.cursor || 0, onStatus });
-    return { transport, senderId, sessionId: room.sessionId, channelName: room.channelName, pin: room.pin };
+    return { transport, senderId: user.id, sessionId: room.sessionId, channelName: room.channelName, pin: room.pin };
   }
   async function prepareStudent(pin, sessionApi, onStatus) {
-    const { service, senderId } = await client(true);
+    const service = await client(true);
     const room = await service.call('join', null, { pin });
+    const { user } = await service.authenticate();
     const transport = createTransport({ service, room, host: false, sessionApi, onStatus });
-    return { transport, clientId: senderId, discovery: { pin, sessionId: room.sessionId, channelName: room.channelName, expiresAt: Date.now() + 8 * 3600000 } };
+    return { transport, clientId: user.id, discovery: { pin, sessionId: room.sessionId, channelName: room.channelName, expiresAt: Date.now() + 8 * 3600000 } };
   }
   async function configureConnection() {
     const select = document.getElementById('exerciseConnection');

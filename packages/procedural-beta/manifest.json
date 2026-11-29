@@ -129,8 +129,8 @@
     },
     {
       "path": "static/browser-client.js",
-      "bytes": 12370,
-      "sha256": "0b6dcf387c20ff079c3f27416106c075128f80fff59ff0dc9309196495a7fc24"
+      "bytes": 12236,
+      "sha256": "1528b634cd1a3f2b7fdf343c9f5f67437786d1dcda21e674e05865b843ed9152"
     },
     {
       "path": "static/procedural-engine.wasm",
@@ -219,8 +219,8 @@
     },
     {
       "path": "static/guide-knowledge.js",
-      "bytes": 148421,
-      "sha256": "6921548710bc90c528af1c76a068efecd9560a0c458c05f47d4313ec91b049b4"
+      "bytes": 149920,
+      "sha256": "bcaa191ab2e9f066434e092935839d2a11041164329ccb9b41aee7baeb98bd63"
     },
     {
       "path": "static/gyani-instructor.png",
@@ -244,13 +244,13 @@
     },
     {
       "path": "static/remote-service.js",
-      "bytes": 4288,
-      "sha256": "03e4d6596193e1c4f4ed5468a6820434ab50f0fea207307093cbdf0254042cc0"
+      "bytes": 5934,
+      "sha256": "11c1ff20c29cacd34af115f1d3a4c5af54466d43c6c004e40984fb745b724ace"
     },
     {
       "path": "static/remote-room.js",
-      "bytes": 9175,
-      "sha256": "94e253e020586db23f1b6a5bb9b8e80be868196ea0f44aded128c120bba0bb99"
+      "bytes": 11196,
+      "sha256": "5017ba76cb7214dd0d745e1a9c4051635121bddd923ed70a12a9d7254ce81c3d"
     },
     {
       "path": "static/guide-search.js",

@@ -14,8 +14,52 @@ import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { PGlite } from '@electric-sql/pglite';
 import { createRemoteService, validRemoteConfig } from './static/remote-service.js';
-import { createRemoteRoom } from './static/remote-room.js';
+import { createRemoteRoom, openOnlineDesk } from './static/remote-room.js';
 import { harness as workerHarness } from './testing/worker-harness.mjs';
+
+test('a scope change during an outgoing heartbeat publishes the updated student picture', async () => {
+  const sampled = Promise.withResolvers(), release = Promise.withResolvers(), changed = Promise.withResolvers();
+  const pictures = [];
+  let routesHidden = false;
+  const driver = createRemoteRoom({
+    session: {role: 'instructor', cloud: {id: 'room', hostKey: 'host'}},
+    local: async (path, body) => {
+      if (path === 'cloud-view') return {status: 200, body: {role: 'student', scopeDisplay: {routesHidden}}};
+      if (path === 'command') { routesHidden = body.payload.routesHidden; changed.resolve(); }
+      return {status: 200, body: {}};
+    },
+    service: {async call(action, id, payload) {
+      pictures.push(payload.state.scopeDisplay.routesHidden);
+      if (pictures.length === 1) { sampled.resolve(); await release.promise; }
+      return {room: {}, commands: []};
+    }},
+  });
+  const heartbeat = driver.sync();
+  await sampled.promise;
+  const applying = driver.dispatch('command', {type: 'scope-display', payload: {routesHidden: true}});
+  await changed.promise;
+  release.resolve();
+  await heartbeat;
+  assert.equal((await applying).status, 200);
+  assert.deepEqual(pictures, [false, true]);
+});
+
+test('both desks distinguish unreachable rooms, service outages and rejected PINs', async () => {
+  const config = { url: 'https://training.supabase.co', publishableKey: 'sb_publishable_test' };
+  const identity = { access_token: 'access', refresh_token: 'refresh', expires_in: 3600, user: { id: 'user' } };
+  const storage = { getItem: () => null, setItem() {} };
+  for (const rpc of ['atc_session', 'atc_suite_session']) {
+    const service = fetcher => createRemoteService(config, 'tab', { rpc, storage, fetcher });
+    await assert.rejects(service(async () => { throw new TypeError('Failed to fetch'); }).call('create'), error =>
+      error instanceof TypeError && /Cannot reach the online room service/.test(error.message));
+    await assert.rejects(service(async () => { throw new DOMException('Request timed out', 'TimeoutError'); }).call('join'), /took too long/);
+    const afterAuth = result => service(async url => url.includes('/auth/') ? Response.json(identity) : result);
+    await assert.rejects(afterAuth(new Response('Bad Gateway', { status: 502 })).call('join'), error =>
+      error.status === 502 && /temporarily unavailable/.test(error.message));
+    await assert.rejects(afterAuth(Response.json({ status: 403, error: 'Incorrect or expired PIN.' })).call('join'), error =>
+      error.status === 403 && error.message === 'Incorrect or expired PIN.');
+  }
+});
 
 test('Supabase SQL: rooms, admission, role boundaries, receipts, expiry and private maps', async () => {
   const db = new PGlite();
@@ -201,4 +245,70 @@ test('public configuration rejects elevated keys; anonymous auth and refresh are
   assert.equal(signups,2); assert.equal(store.size,2);
   clock+=3600000; await a.call('poll','room'); assert.equal(refreshes,1);
   assert.equal(requests.at(-1).headers.Authorization,'Bearer access');
+});
+
+test('Procedural reuses a desk sign-in for fresh rooms and PIN retries without inheriting a prior seat', async () => {
+  const entries = new Map(), rooms = new Map(), calls = [];
+  const storage = {getItem:k=>entries.get(k), setItem:(k,v)=>entries.set(k,v)};
+  const serviceFor = id => ({async call(action, roomId, payload) {
+    calls.push({id, action, roomId});
+    if (action !== 'join') return {id:roomId || randomUUID()};
+    if (payload.pin === '111112') throw new Error('Incorrect PIN');
+    const room = payload.pin === '222222' ? 'other-room' : 'first-room';
+    return {id:room, room:{status:rooms.get(room + id) || 'waiting'}};
+  }});
+  const options = {storage,serviceFor,hostKey:'host-key',localId:'local-room'};
+  const room = (pin, name = 'Alex') => openOnlineDesk({role:'student',name,pin},options);
+  const host = await openOnlineDesk({role:'instructor'},options);
+  await assert.rejects(room('111112'),/Incorrect PIN/);
+  const mistyped = calls.at(-1).id, first = await room('111111');
+  assert.equal(mistyped, first.clientId);
+  assert.notEqual(first.clientId, host.clientId);
+  rooms.set('first-room'+first.clientId,'ready');
+  const second = await room('222222');
+  assert.equal(second.clientId, first.clientId);
+  const oldPin = await room('111111');
+  assert.notEqual(oldPin.clientId, first.clientId, 'a fresh join must start waiting');
+  assert.equal(oldPin.opened.room.status,'waiting');
+  assert.equal((await room('111111')).clientId, oldPin.clientId, 'a waiting student can retry');
+  rooms.set('first-room'+oldPin.clientId,'rejected');
+  const rotated = await room('333333');
+  assert.notEqual(rotated.clientId, oldPin.clientId, 'a rotated PIN on the same room can request fresh admission');
+  assert.equal(rotated.opened.room.status,'waiting');
+  assert.notEqual((await room('222222','Blair')).clientId, rotated.clientId, 'another trainee uses a separate identity');
+  assert.equal((await openOnlineDesk({role:'instructor'},options)).clientId, host.clientId);
+  const recalled = await openOnlineDesk({role:'instructor'}, {...options, remembered:{id:'existing-room',clientId:'existing-host'}});
+  assert.equal(recalled.clientId,'existing-host');
+  assert.deepEqual(calls.at(-1),{action:'claim',id:'existing-host',roomId:'existing-room'});
+});
+
+test('only fresh room entry can replace a revoked sign-in, and transient faults never create another user',async()=>{
+  const config={url:'https://training.supabase.co',publishableKey:'sb_publishable_test'};
+  for (const [action, id, errorCode, status, canReplace] of [
+    ['create', null, 'refresh_token_not_found', 400, true],
+    ['join', null, 'session_not_found', 403, true],
+    ['claim', 'saved', 'refresh_token_not_found', 400, false],
+    ['exchange', 'live', 'refresh_token_already_used', 400, false],
+    ['join', null, 'over_request_rate_limit', 429, false],
+  ]) {
+    const previous={access_token:'old',refresh_token:'revoked',expires_at:0,user:{id:'original'}};
+    const records=new Map([['atc-cloud-auth:desk',JSON.stringify(previous)]]), calls=[];
+    const storage={getItem:k=>records.get(k),setItem:(k,v)=>records.set(k,v)};
+    const fetcher=async(url,init)=>{
+      if (url.includes('/token?')) { calls.push('refresh'); return Response.json({error_code:errorCode,msg:'Sign-in failed'},{status}); }
+      if (url.endsWith('/signup')) { calls.push('signup'); return Response.json({access_token:'fresh',refresh_token:'r',expires_in:3600,user:{id:'new'}}); }
+      calls.push(init.headers.Authorization);
+      return Response.json({id:'new-room'});
+    };
+    const service=createRemoteService(config,'desk',{storage,fetcher});
+    if (canReplace) {
+      assert.deepEqual(await service.call(action,id),{id:'new-room'});
+      assert.deepEqual(calls,['refresh','signup','Bearer fresh']);
+      assert.equal((await service.authenticate()).user.id,'new');
+    } else {
+      await assert.rejects(service.call(action,id),{status});
+      assert.deepEqual(calls,['refresh']);
+      assert.deepEqual(JSON.parse(records.get('atc-cloud-auth:desk')),previous);
+    }
+  }
 });

@@ -129,7 +129,10 @@ export async function buildProceduralBeta(outputRoot) {
     return source.replace('cache.addAll(APP_SHELL)', "cache.addAll(APP_SHELL.map(asset => new Request(new URL(asset, self.registration.scope), {cache: 'reload'})))");
   };
   sw = freshPrecache(sw);
-  sw = sw.replace(/(const CACHE_NAME = `[^`]+)(`;)/, `$1-suite-${manifest.version}$2`);
+  // A hosted room fix also reaches installed web apps between native releases.
+  const roomCacheRevision = createHash('sha256').update(JSON.stringify(manifest.files))
+    .update(await readFile(resolve(outputRoot, 'instructor-led/suite-cloud.js'))).digest('hex').slice(0, 12);
+  sw = sw.replace(/(const CACHE_NAME = `[^`]+)(`;)/, `$1-suite-${manifest.version}-${roomCacheRevision}$2`);
   sw = sw.replace("  './index.html',","  './index.html',\n  './qgh.html',\n  './suite-landing.css',\n  './suite-landing-register.js',\n  './hero-airspace.webp',\n  './hero-airspace-760.webp',\n  './hero-radar.js',\n  './qgh-towers.webp',\n  './procedural-airspace.webp',\n  './aircraft-icon.webp',\n  './instructor-icon.webp',\n  './iaf-roundel.png',");
   sw = sw.replace("['./', './index.html', './user-guide.html'","['./', './index.html', './qgh.html', './user-guide.html'");
   if (!sw.includes("'./qgh.html'") || !sw.includes("'./suite-landing.css'")) throw new Error('QGH offline suite shell was not updated');
@@ -158,7 +161,7 @@ export async function buildProceduralBeta(outputRoot) {
   instructorSW = instructorSW.replace('  if (requestUrl.search) {', `  ${releaseQueryGuard(manifest.version)}
   if (requestUrl.search && !isSuiteAsset) {`);
   instructorSW = freshPrecache(instructorSW);
-  instructorSW = instructorSW.replace(/(const CACHE_NAME = `[^`]+)(`;)/, `$1-guide-${manifest.version}$2`)
+  instructorSW = instructorSW.replace(/(const CACHE_NAME = `[^`]+)(`;)/, `$1-guide-${manifest.version}-${roomCacheRevision}$2`)
     .replace("  './suite.css',", "  './suite.css',\n  '../procedural-beta/guide-knowledge.js',\n  '../procedural-beta/guide-search.js',\n  '../procedural-beta/guide-context.js',\n  '../procedural-beta/current-flow-guide.css',\n  '../procedural-beta/suite-guide-chat.js',\n  '../procedural-beta/suite-guide-chat.css',\n  '../procedural-beta/gyani-instructor.png',\n  '../procedural-beta/suite-tour.js',\n  '../procedural-beta/suite-tour.css',");
   await writeFile(instructorSWPath,instructorSW);
   await buildInstalledBrand(outputRoot, root);

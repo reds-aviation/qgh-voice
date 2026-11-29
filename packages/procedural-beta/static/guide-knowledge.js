@@ -92,13 +92,15 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       "controls": ["installWebApp"],
       "anchor": "answer-install-web-app",
       "priority": true,
-      "match": "\\b(?:install(?:ing)? (?:ats sim box|(?:the |this |a )?(?:web app|app|website|simulator))|add to home screen|where (?:is|s) (?:the )?install(?:ation)? (?:button|option))\\b",
-      "text": "Select Install web app at the top of the ATS SIM BOX home page. Confirm in the browser prompt to add the app. If the button says Install help, the browser has not made a prompt available for that page. On iPhone or iPad, open the home page in Safari, tap Share, then choose Add to Home Screen. Enable Open as Web App if shown, then tap Add. For local training without internet, open Training Guide and choose Offline setup.",
-      "intro": "Select Install web app at the top of the ATS SIM BOX home page and confirm in your browser.",
+      "match": "\\b(?:install(?:ing)? (?:ats sim box|(?:the |this |a )?(?:web app|app|website|simulator))|add to home screen|where (?:is|s) (?:the )?install(?:ation)? (?:button|option)|public (?:app |simulator )?(?:address|link)|old github (?:pages )?(?:app|install(?:ation)?|bookmark|link))\\b",
+      "text": "Open https://voice-qgh-reds.netlify.app/ and select Install web app at the top of Home. Confirm in the browser prompt to add the app. If the button says Install help, follow the steps for your browser. On iPhone or iPad, open the home page in Safari, tap Share, then choose Add to Home Screen. Enable Open as Web App if shown, then tap Add. If your old GitHub installation still opens a saved setup, download the setup there and import it on Netlify. Browser storage is separate for each site. For local training without internet, open Training Guide and choose Offline setup.",
+      "intro": "Open voice-qgh-reds.netlify.app, select Install web app on Home and confirm in your browser.",
       "questions": [
         "Where is the install button?",
         "How do I install ATS SIM BOX?",
-        "How do I add this to my iPhone Home Screen?"
+        "How do I add this to my iPhone Home Screen?",
+        "Which public app link should I send?",
+        "How do I replace my old GitHub installation?"
       ]
     },
     {
@@ -699,7 +701,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     },
     {
       "id": "online-recovery",
-      "title": "Lost connection or stale picture",
+      "title": "Online room unavailable or picture frozen",
       "topics": [
         "suite",
         "qgh-instructor",
@@ -709,12 +711,20 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       "controls": [],
       "anchor": "session",
       "priority": true,
-      "match": "\\b(?:reconnect|disconnected|lost link|stale|network error|connection lost|internet.*lost)\\b",
-      "text": "Keep the instructor window open. Lost connectivity pauses the exercise; restore internet and reconnect the student before resuming. QGH/SRE/SRA can restore the same instructor tab paused after refresh, retaining its PIN, student seat and review; let the student reconnect before Resume. In Procedural, keep the instructor tab open and use the offered reconnect flow. Save reusable exercise setups before beginning. Reloaded pilot audio starts muted.",
+      "match": "\\b(?:reconnect|disconnected|lost link|stale|network error|failed to fetch|connection lost|internet.*lost|(?:cannot|can.t) reach the online room service|online room.{0,24}(?:unavailable|timed out|took too long|not working|won.t open))\\b",
+      "text": "If an online room cannot open, check internet access on both devices and retry the same action. If other sites open and the room still cannot connect, ask the simulator administrator to check the room service. If the simulator rejects a PIN, check the six digits in the instructor’s Session panel and select Online room on both devices. For one-PC training, you can choose This device on both desks and start a local room in two windows of the same browser profile and site. During an exercise, keep the instructor window open. A lost connection pauses the exercise. Reconnect the controller, then resume. QGH/SRE/SRA can restore the same instructor tab paused after refresh with its PIN, student seat and review. In Procedural use the offered reconnect flow. Reloaded pilot audio starts muted.",
+      "pointers": [
+        "Room unavailable at setup? Check internet on both devices and retry. If the problem persists, ask the simulator administrator to check the room service.",
+        "PIN rejected? Select Online room on both devices and copy the current PIN from the instructor’s Session panel.",
+        "Picture frozen during training? Keep the instructor desk open, reconnect the controller and then resume."
+      ],
       "questions": [
         "My trainee has a frozen display",
         "The student lost connectivity",
-        "Can I refresh the instructor?"
+        "Can I refresh the instructor?",
+        "Why is the online room not working?",
+        "I can’t reach the online room service",
+        "The online room timed out"
       ]
     },
     {
@@ -756,7 +766,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       "priority": true,
       "match": "\\b(?:online|internet|supabase|different (?:devices|systems|pcs|computers)|same (?:pc|browser)|offline capability|connection mode|another (?:pc|computer|device))\\b",
       "text": "At either instructor-led entry page, choose Exercise connection above the Instructor setup and Controller position cards. This device / offline: use the SAME PC, SAME browser profile and exact same site address, with instructor and student in separate windows. Online room: use DIFFERENT PCs/devices, with internet on both. Choose the same connection mode and PIN, then Admit → Ready → Start/Run. QGH instructor-led, SRE/vectoring, SRA and Procedural support both choices. QGH role links and its inline PIN request carry the selected connection to the next page. Keep the instructor window open. Separate PCs without internet cannot share a live exercise in this release.",
-      "intro": "Use the instructor's connection mode and PIN. This device needs the same PC and browser profile; Online room connects different devices with internet on both. Keep both positions open.",
+      "intro": "Use the instructor's connection mode and PIN. This device needs the same PC and browser profile. Online room connects different devices with internet on both. If the room service is unavailable, check the connection and retry. Keep both positions open.",
       "questions": [
         "Can my instructor use another laptop?",
         "Can we train without WiFi?",

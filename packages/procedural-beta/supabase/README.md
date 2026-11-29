@@ -1,6 +1,6 @@
 # Procedural online rooms
 
-The website stays on GitHub Pages. The instructor's existing Go/WASM worker owns the aircraft and clock. Supabase stores room membership, the student projection, command receipts and the current uploaded map. This is a managed relay, not a server-hosted flight engine: the instructor tab must remain open.
+Netlify hosts the [ATS SIM BOX web app](https://voice-qgh-reds.netlify.app/). The instructor's existing Go/WASM worker owns the aircraft and clock. Supabase stores room membership, the student projection, command receipts and the current uploaded map. This is a managed relay, not a server-hosted flight engine: the instructor tab must remain open.
 
 ## Setup
 
@@ -8,7 +8,7 @@ The website stays on GitHub Pages. The instructor's existing Go/WASM worker owns
 2. Run `001_sessions.sql` once in that project's SQL editor.
 3. Enable anonymous sign-ins in Authentication → Sign In / Providers. Every tab gets a separate Auth identity; no trainee email or password is required.
 4. Place only the project URL and `sb_publishable_…` key in `static/remote-config.js`. Secret and service-role keys must never enter the website, repository, logs or screenshots.
-5. Run the local SQL/engine tests and the live integration check before enabling the published option. Refresh the procedural asset manifest and build the GitHub Pages package.
+5. Run the local SQL/engine tests and the live integration check before enabling the published option. Refresh the procedural asset manifest and build the Netlify web package.
 
 ## Flow and isolation
 

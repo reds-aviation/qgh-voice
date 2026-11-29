@@ -112,7 +112,8 @@ async function transportHarness() {
   const service={async call(action,id,payload={}){
     calls.push({action,id,payload});
     if(action==='create'&&createGate.current)return createGate.current.promise;
-    if(['create','join','claim'].includes(action))return {id:'cloud-room',pin:'123456',sequence:0};
+    if(action==='join')return {id:'cloud-room',room:{status:'waiting'}};
+    if(['create','claim'].includes(action))return {id:'cloud-room',pin:'123456',sequence:0};
     if(action==='poll')return {room:{status:'ready'},state:projected};
     return {room:{pin:'123456',students:[]},commands:[]};
   }};

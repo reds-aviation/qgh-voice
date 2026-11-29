@@ -11,7 +11,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
 import './browser-room-registry.js';
 import { remoteConfig } from './remote-config.js';
 import { createRemoteService, validRemoteConfig } from './remote-service.js';
-import { createRemoteRoom } from './remote-room.js';
+import { createRemoteRoom, openOnlineDesk } from './remote-room.js';
 const nativeFetch = window.fetch.bind(window);
 const pending = new Map();
 const sessionKey = 'qgh-procedural-browser-session-v1';
@@ -136,11 +136,12 @@ try {
         }
         if (online) {
           const remembered = login.role === 'instructor' && login.resumeRoom && parsed(cloudKey(roomId));
-          const clientId = remembered?.clientId || crypto.randomUUID(), hostKey = crypto.randomUUID();
-          candidateService = createRemoteService(remoteConfig,clientId,{fetcher:nativeFetch});
-          const opened = login.role === 'instructor'
-            ? await candidateService.call(remembered ? 'claim' : 'create', remembered?.id || null, {hostKey,localId:roomId})
-            : await candidateService.call('join',null,{pin:login.pin,name:login.name});
+          const hostKey = crypto.randomUUID();
+          const {clientId, service, opened} = await openOnlineDesk(login, {
+            remembered, localId:roomId, hostKey,
+            serviceFor: id => createRemoteService(remoteConfig,id,{fetcher:nativeFetch}),
+          });
+          candidateService = service;
           auth.cloud = {id:opened.id,clientId,hostKey:login.role === 'instructor' ? hostKey : undefined,sequence:opened.sequence || 0};
           if (stamp !== connectionGeneration) throw new Error('Session closed. Reopen your desk.');
           candidateRemote = await cloudClient(auth,candidate);
