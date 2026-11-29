@@ -35,31 +35,6 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     }
     button.hidden = active();
   };
-  const welcome = document.getElementById('offline-welcome');
-  if (welcome && window.isSecureContext) {
-    const preference = 'ats-simbox-offline-welcome-seen';
-    let seen = false;
-    try {
-      seen = localStorage.getItem(preference) === '1';
-      if (!seen) localStorage.setItem(preference, '1');
-    } catch {
-      try {
-        seen = sessionStorage.getItem(preference) === '1';
-        if (!seen) sessionStorage.setItem(preference, '1');
-      } catch { /* The reminder still works with storage disabled. */ }
-    }
-    if (!seen) {
-      welcome.hidden = false;
-      const dismiss = () => {
-        welcome.hidden = true;
-        document.querySelector('.suite-header a[href="training-centre.html"]')?.focus();
-      };
-      welcome.querySelector('button').addEventListener('click', dismiss);
-      welcome.addEventListener('keydown', event => { if (event.key === 'Escape') dismiss(); });
-      welcome.querySelector('a').addEventListener('click', () => { welcome.hidden = true; });
-    }
-  }
-
   const offlineSetup = document.getElementById('offline-preparation');
   if (offlineSetup && window.isSecureContext) {
     const coreButton = document.getElementById('offline-prepare-core');

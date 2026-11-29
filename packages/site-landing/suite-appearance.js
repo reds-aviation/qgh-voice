@@ -42,11 +42,17 @@
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#172b3a' : '#64b4e6');
     for (const option of panel?.querySelectorAll('[name=ats-appearance]') || []) option.checked = option.value === preference;
   }
+  function renderVolume() {
+    const percent = Math.round(audio.pilotVolume * 100);
+    const slider = panel.querySelector('#ats-pilot-volume');
+    slider.value = percent;
+    slider.setAttribute('aria-valuetext', percent + '%');
+    slider.style.setProperty('--ats-volume', percent + '%');
+    panel.querySelector('#ats-pilot-percent').value = percent + '%';
+  }
   function syncAudio() {
     if (panel) {
-      const percent = Math.round(audio.pilotVolume * 100);
-      panel.querySelector('#ats-pilot-volume').value = percent;
-      panel.querySelector('#ats-pilot-percent').value = percent + '%';
+      renderVolume();
       const mic = panel.querySelector('#ats-microphone');
       if (Array.from(mic.options).some(option => option.value === audio.microphoneId)) mic.value = audio.microphoneId;
     }
@@ -97,26 +103,36 @@
   }
 
   function makePanel() {
+    const glyphs = {
+      close: '<path d="m6 6 12 12M18 6 6 18"/>',
+      down: '<path d="m7 10 5 5 5-5"/>',
+      mic: '<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-3 0h6"/>',
+      volume: '<path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/>',
+      system: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v3m-5 1h10"/>',
+      light: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/>',
+      dark: '<path d="M20.5 14.5A8.8 8.8 0 0 1 9.5 3.3a8.8 8.8 0 1 0 11 11.2Z"/>'
+    };
+    const icon = name => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + glyphs[name] + '</svg>';
     panel = document.createElement('dialog');
     panel.id = 'ats-settings';
     panel.className = 'ats-settings-panel';
     panel.setAttribute('aria-labelledby', 'ats-settings-title');
     panel.innerHTML = `
-      <div class="ats-settings-heading"><h2 id="ats-settings-title">Settings</h2><button type="button" class="ats-settings-close" aria-label="Close settings" autofocus>×</button></div>
+      <div class="ats-settings-heading"><h2 id="ats-settings-title">Settings</h2><button type="button" class="ats-settings-close" aria-label="Close settings" autofocus>${icon('close')}</button></div>
       <div class="ats-settings-body">
         <fieldset><legend>Appearance</legend>
           <div class="ats-theme-options">
-            <label><input type="radio" name="ats-appearance" value="system"><span>System</span></label>
-            <label><input type="radio" name="ats-appearance" value="light"><span>Light</span></label>
-            <label><input type="radio" name="ats-appearance" value="dark"><span>Dark</span></label>
+            <label><input type="radio" name="ats-appearance" value="system"><span>${icon('system')}System</span></label>
+            <label><input type="radio" name="ats-appearance" value="light"><span>${icon('light')}Light</span></label>
+            <label><input type="radio" name="ats-appearance" value="dark"><span>${icon('dark')}Dark</span></label>
           </div>
         </fieldset>
         <fieldset><legend>Audio</legend>
-          <label for="ats-microphone">Microphone</label>
-          <select id="ats-microphone" aria-describedby="ats-mic-status"><option value="">System default</option></select>
+          <label class="ats-audio-label" for="ats-microphone">${icon('mic')}Microphone</label>
+          <div class="ats-device-field"><select id="ats-microphone" aria-describedby="ats-mic-status"><option value="">System default</option></select>${icon('down')}</div>
           <p id="ats-mic-status" role="status"></p>
           <button id="ats-mic-access" type="button" hidden>Allow microphone access</button>
-          <div class="ats-volume-label"><label for="ats-pilot-volume">Pilot voice volume</label><output id="ats-pilot-percent" for="ats-pilot-volume"></output></div>
+          <div class="ats-volume-label"><label class="ats-audio-label" for="ats-pilot-volume">${icon('volume')}Pilot voice volume</label><output id="ats-pilot-percent" for="ats-pilot-volume"></output></div>
           <input type="range" id="ats-pilot-volume" min="0" max="100" step="1">
         </fieldset>
         <fieldset id="ats-screen-settings" hidden><legend>On this screen</legend><div id="ats-screen-actions"></div></fieldset>
@@ -169,11 +185,26 @@
   function close() {
     if (!panel?.open) return;
     panel.close();
+    window.removeEventListener('resize', placePanel);
+    window.removeEventListener('scroll', placePanel, true);
     // Return each original control to its exact place with its listeners intact.
     for (const { placeholder, node } of moved) placeholder.replaceWith(node);
     moved = [];
     opener?.setAttribute('aria-expanded', 'false');
     if (opener?.isConnected) opener.focus({ preventScroll: true });
+  }
+  function placePanel() {
+    if (!panel?.open || !opener?.getBoundingClientRect) return;
+    const viewport = document.documentElement.clientWidth;
+    const height = window.innerHeight;
+    const trigger = opener.getBoundingClientRect();
+    const header = opener.closest('.ats-masthead,.ats-desk-header');
+    const bottom = header?.getBoundingClientRect().bottom ?? trigger.bottom;
+    // Keep enough of the menu visible when invoked from a low control or a short window.
+    const top = Math.max(8, Math.min(bottom + 8, height - Math.min(300, height - 16)));
+    const right = Math.max(8, Math.min(viewport - trigger.right, viewport - panel.offsetWidth - 8));
+    panel.style.setProperty('--ats-settings-top', top + 'px');
+    panel.style.setProperty('--ats-settings-right', right + 'px');
   }
   function open(trigger = document.activeElement) {
     if (!panel) makePanel();
@@ -202,25 +233,26 @@
     panel.querySelector('#ats-screen-help').hidden = helpCount === 0;
     applyTheme();
     panel.showModal();
+    placePanel();
+    window.addEventListener('resize', placePanel);
+    window.addEventListener('scroll', placePanel, true);
     trigger?.setAttribute('aria-expanded', 'true');
-    const percent = Math.round(audio.pilotVolume * 100);
-    panel.querySelector('#ats-pilot-volume').value = percent;
-    panel.querySelector('#ats-pilot-percent').value = percent + '%';
+    renderVolume();
     listMicrophones();
   }
   window.ATSSuiteSettings = Object.freeze({ open, getAudio: () => ({ ...audio }) });
   function decorateHeader() {
     // Inline icons inherit ink in both themes and remain available offline.
     const icons = {
-      guide: '<path d="M3 5h5a5 5 0 0 1 4 2 5 5 0 0 1 4-2h5v14h-5a5 5 0 0 0-4 2 5 5 0 0 0-4-2H3z"/><path d="M12 7v14"/>',
-      settings: '<path d="m9 3 .7-1h4.6l.7 2.1 1.8 1 2.2-.4 2.2 3.9-1.4 1.7v2.1l1.4 1.7-2.2 3.9-2.2-.4-1.8 1-.7 2.1H9.7L9 18.6l-1.8-1-2.2.4-2.2-3.9 1.4-1.7v-2.1L2.8 8.6 5 4.7l2.2.4 1.8-1z"/><circle cx="12" cy="11.4" r="3"/>'
+      guide: '<path d="M12 6c-3-2-6-2.5-9-2v14c3-.5 6 0 9 2 3-2 6-2.5 9-2V4c-3-.5-6 0-9 2Zm0 0v14"/>',
+      settings: '<path d="M9.3 4.1 10 2h4l.7 2.1 1.8 1 2.2-.4 2 3.5-1.5 1.7v2.2l1.5 1.7-2 3.5-2.2-.4-1.8 1L14 21h-4l-.7-2.1-1.8-1-2.2.4-2-3.5L4.8 13v-2.2L3.3 9.1l2-3.5 2.2.4Z"/><circle cx="12" cy="11.7" r="3.1"/>'
     };
     for (const link of document.querySelectorAll('.ats-masthead-actions .ats-guide-link,.ats-masthead-actions .ats-settings-trigger')) {
       const text = link.textContent.trim();
       link.setAttribute('aria-label', text);
       link.setAttribute('title', text);
       link.textContent = '';
-      link.insertAdjacentHTML('afterbegin', '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true" focusable="false">' + icons[link.matches('.ats-guide-link') ? 'guide' : 'settings'] + '</svg>');
+      link.insertAdjacentHTML('afterbegin', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true" focusable="false">' + icons[link.matches('.ats-guide-link') ? 'guide' : 'settings'] + '</svg>');
       const label = document.createElement('span');
       label.textContent = text;
       link.append(label);

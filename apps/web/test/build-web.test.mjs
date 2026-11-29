@@ -41,7 +41,8 @@ test('home install requests the browser prompt on the first click without waitin
     calls++;
     return new Promise(resolve => { finish = resolve; });
   }});
-  assert.equal(button.textContent, 'Install web app');
+  assert.equal(button.textContent, 'Install app');
+  assert.ok(button.querySelector('svg[aria-hidden="true"]'));
   click();
   click();
   assert.equal(calls, 1);
@@ -62,7 +63,7 @@ test('legacy install help gives way to the direct install action once its event 
   prompt.userChoice = Promise.resolve({outcome:'accepted'});
   assert.equal(events.dispatchEvent(prompt), false);
   assert.equal(sheet.open, false);
-  assert.equal(button.textContent, 'Install web app');
+  assert.equal(button.textContent, 'Install app');
   click();
   assert.equal(calls, 1);
   await new Promise(resolve => setImmediate(resolve));

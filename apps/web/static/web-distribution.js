@@ -25,14 +25,15 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   if (isStandalone) return;
 
-  const installLabel = installButton.textContent;
+  const installCaption = installButton.querySelector('span') || installButton;
+  const installLabel = installCaption.textContent;
   const supportsWebInstall = typeof navigator.install === 'function';
   let deferredInstallPrompt;
   let installInProgress = false;
   let lastFocusedElement;
   const hasNativePrompt = () => supportsWebInstall || Boolean(deferredInstallPrompt);
   const updateInstallLabel = () => {
-    installButton.textContent = hasNativePrompt() ? installLabel : 'Install help';
+    installCaption.textContent = hasNativePrompt() ? installLabel : 'Install help';
   };
   updateInstallLabel();
   installButton.hidden = false;

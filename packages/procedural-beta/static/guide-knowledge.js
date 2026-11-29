@@ -93,8 +93,8 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       "anchor": "answer-install-web-app",
       "priority": true,
       "match": "\\b(?:install(?:ing)? (?:ats sim box|(?:the |this |a )?(?:web app|app|website|simulator))|add to home screen|where (?:is|s) (?:the )?install(?:ation)? (?:button|option)|public (?:app |simulator )?(?:address|link)|old github (?:pages )?(?:app|install(?:ation)?|bookmark|link))\\b",
-      "text": "Open https://voice-qgh-reds.netlify.app/ and select Install web app near the bottom of Home. Confirm in the browser prompt to add the app. If the button says Install help, follow the steps for your browser. On iPhone or iPad, open the home page in Safari, tap Share, then choose Add to Home Screen. Enable Open as Web App if shown, then tap Add. If your old GitHub installation still opens a saved setup, download the setup there and import it on Netlify. Browser storage is separate for each site. For local training without internet, open Training Guide and choose Offline setup.",
-      "intro": "Open voice-qgh-reds.netlify.app, select Install web app on Home and confirm in your browser.",
+      "text": "Open https://voice-qgh-reds.netlify.app/ and select Install app beside the creator credit at the bottom of Home. Confirm in the browser prompt to add the app. If the button says Install help, follow the steps for your browser. On iPhone or iPad, open the home page in Safari, tap Share, then choose Add to Home Screen. Enable Open as Web App if shown, then tap Add. If your old GitHub installation still opens a saved setup, download the setup there and import it on Netlify. Browser storage is separate for each site. For local training without internet, open Training Guide and choose Offline setup.",
+      "intro": "Open voice-qgh-reds.netlify.app, select Install app on Home and confirm in your browser.",
       "questions": [
         "Where is the install button?",
         "How do I install ATS SIM BOX?",
@@ -452,7 +452,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
         "How do I change the tab colours?"
       ],
       "pointers": [
-        "Open Settings from the header.",
+        "Select Settings at the top right, beside Training Guide on Home or Help during an exercise.",
         "Select System, Light or Dark. Close Settings to return to your exercise."
       ]
     },

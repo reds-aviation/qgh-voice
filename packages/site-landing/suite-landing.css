@@ -207,35 +207,3 @@ a.procedural-card:focus-visible{outline:3px solid #a95a00;outline-offset:5px}
 @media (max-width: 760px) and (max-resolution: 1.5dppx) {
   .suite-hero { --suite-hero-art: url('hero-airspace-760.webp'); }
 }
-
-.offline-welcome {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 18px;
-  max-width: min(600px, 90%);
-  margin: 12px 4.1% 12px auto;
-  padding: 10px 12px 10px 16px;
-  border: 1px solid var(--iaf-line);
-  border-radius: 10px;
-  background: var(--iaf-card);
-  color: var(--iaf-ink);
-}
-.offline-welcome[hidden] { display: none; }
-.offline-welcome div { flex: 1 1 205px; }
-.offline-welcome h2 { margin: 0; font-size: 1rem; }
-.offline-welcome p { margin: 2px 0 0; color: var(--iaf-muted); font-size: .9rem; }
-.offline-welcome a, .offline-welcome button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  color: var(--tab-text);
-  background: var(--tab-surface);
-  border: 1px solid var(--tab-edge);
-  border-radius: 7px;
-}
-.offline-welcome a { padding-inline: 12px; font-size: .9rem; font-weight: 600; }
-.offline-welcome button { min-width: 44px; margin-inline-start: auto; font: inherit; font-size: 1.25rem; cursor: pointer; }
-.offline-welcome :is(a, button):hover { background: var(--tab-hover); }
-.offline-welcome :is(a, button):focus-visible { outline: 2px solid var(--iaf-ink); outline-offset: 2px; }

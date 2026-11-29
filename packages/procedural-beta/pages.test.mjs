@@ -53,7 +53,7 @@ test('Pages package: guide links, assets, unique IDs and safe offline room route
     assert.equal(Boolean(install), page === 'index.html', `${page}: install belongs on suite home`);
     if (install) {
       assert.ok(install.closest('.suite-footer'), 'install stays beside the creator credit on Home');
-      assert.equal(install.textContent, 'Install web app');
+      assert.equal(install.textContent, 'Install app');
       assert.ok(document.querySelector('#pwaInstallSheet'));
       assert.match(html, /src="web-distribution\.js\?/);
     }
@@ -96,7 +96,7 @@ test('Pages package: guide links, assets, unique IDs and safe offline room route
   assert.ok(canonicalGuide.includes('I am also learning.'),'Training guide explains Saarthi limitations');
   const{document:guideDocument}=parseHTML(canonicalGuide);
   const {document:homeDocument}=parseHTML(readFileSync(resolve(dist,'index.html'),'utf8'));
-  assert.ok(homeDocument.querySelector('#offline-welcome[hidden] a[href="training-centre.html#offline-preparation"]'));
+  assert.equal(homeDocument.querySelector('main').firstElementChild.className, 'suite-hero');
   assert.equal(homeDocument.querySelector('#offline-preparation, #offline-prepare-core, #offline-prepare-voice'),null);
   assert.ok(homeDocument.getElementById('installWebApp'));
   const {document:qghLanding}=parseHTML(readFileSync(resolve(dist,'qgh.html'),'utf8'));
