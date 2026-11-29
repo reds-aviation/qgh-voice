@@ -19,7 +19,7 @@ const integrityManaged = /^(?:pilot-voices\/|vendor\/(?:pilot-tts\/|vosk-browser
 export const headerAssetPaths = Object.freeze([
   'suite-appearance.css', 'suite-appearance.js', 'appearance-dark.css',
   'suite-landing.css', 'suite-landing-register.js', 'flow-theme.css',
-  'iaf-theme.css', 'desk-header.css', 'desk-header.js'
+  'iaf-theme.css', 'desk-header.css', 'desk-header.js', 'voice.css'
 ]);
 
 // The hosted interface can change between native app releases. A previous

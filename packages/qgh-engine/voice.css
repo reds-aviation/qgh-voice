@@ -379,7 +379,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
   --qgh-voice-dock-height: 0px;
   --qgh-browser-bottom-inset: 0px;
 }
-body:has(> .voice-dock, #setupVoiceMount .voice-dock) { padding-right: 110px; }
+body:has(> .voice-dock) { padding-right: 110px; }
 .voice-dock {
   --voice-safe-top: env(safe-area-inset-top, 0px);
   --voice-safe-right: env(safe-area-inset-right, 0px);

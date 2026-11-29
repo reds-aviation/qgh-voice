@@ -125,11 +125,15 @@ test('editing the header changes its URLs without changing the simulator release
   t.after(() => rm(output, {recursive:true,force:true}));
   const home = '<link rel="stylesheet" href="suite-appearance.css"><script src="suite-appearance.js"></script><script src="simulator.js"></script>';
   await writeFile(join(output, 'index.html'), home);
+  const setupPages = ['single.html', 'tactical.html'];
+  for (const page of setupPages) {
+    await writeFile(join(output, page), await readFile(join(root, 'packages/qgh-engine', page)));
+  }
   for (const name of [...headerAssetPaths, 'simulator.js']) await writeFile(join(output, name), '/* original bytes */');
   const first = await createHostedHeaderRevision(output, revision);
   await writeFile(join(output, 'simulator.js'),'/* unrelated change */');
   assert.equal(await createHostedHeaderRevision(output, revision), first);
-  for (const changed of ['suite-appearance.css', 'suite-appearance.js', 'index.html']) {
+  for (const changed of ['suite-appearance.css', 'suite-appearance.js', 'voice.css', 'index.html']) {
     const file = join(output, changed), original = await readFile(file);
     await writeFile(file, Buffer.concat([original, Buffer.from('\n ')]));
     assert.notEqual(await createHostedHeaderRevision(output, revision), first, changed);
@@ -139,6 +143,14 @@ test('editing the header changes its URLs without changing the simulator release
   const page = await readFile(join(output,'index.html'),'utf8');
   for (const asset of ['suite-appearance.css','suite-appearance.js']) assert.ok(page.includes(`${asset}?release=${first}"`), asset);
   assert.ok(page.includes(`simulator.js?release=${revision}"`));
+  for (const name of setupPages) {
+    const setup = await readFile(join(output, name), 'utf8');
+    const voiceUrl = setup.match(/href="(voice\.css[^"]*)"/)?.[1];
+    assert.ok(voiceUrl, name);
+    const query = new URL(voiceUrl.replaceAll('&amp;', '&'), base).searchParams;
+    assert.ok(query.get('v'), name);
+    assert.equal(query.get('release'), first, name);
+  }
 });
 
 for (const kind of ['root','instructor']) {

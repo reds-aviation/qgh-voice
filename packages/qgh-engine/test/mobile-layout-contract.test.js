@@ -17,6 +17,16 @@ const test = require('node:test');
 
 const voiceCss = fs.readFileSync(path.join(__dirname, '..', 'voice.css'), 'utf8');
 
+test('only a floating desktop microphone reserves a rail beside the exercise', () => {
+  const rail = /([^{}]+)\{\s*padding-right:\s*110px;\s*\}/g;
+  const selectors = Array.from(voiceCss.matchAll(rail), match => match[1].trim());
+  assert.deepEqual(selectors, ['body:has(> .voice-dock)']);
+  for (const page of ['single', 'tactical']) {
+    const html = fs.readFileSync(path.join(__dirname, '..', page + '.html'), 'utf8');
+    assert.match(html, /class="exercise-audio-tools"[^>]*>[^]*?id="setupVoiceMount"><\/div>\s*<\/div>/, page);
+  }
+});
+
 test('the phone voice dock preserves natural page scrolling and reserves a safe lower edge', () => {
   assert.doesNotMatch(voiceCss, /body:has\(> \.voice-dock, #setupVoiceMount \.voice-dock\)\s*\{\s*padding:\s*0;\s*height:\s*100dvh;/);
   assert.doesNotMatch(voiceCss, /height:\s*calc\(100dvh - var\(--qgh-voice-dock-height\)\);/);
