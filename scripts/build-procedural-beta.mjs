@@ -13,7 +13,7 @@ import {buildEntryTheme} from './build-entry-theme.mjs';
 import {buildInstalledBrand} from './build-installed-brand.mjs';
 import {addLicenseFooter} from './build-license-notice.mjs';
 import {verifyProceduralScopeVisuals} from './sync-procedural-scope-visuals.mjs';
-import {releaseQueryGuard, versionHostedAssets} from './version-hosted-assets.mjs';
+import {createHostedHeaderRevision, releaseQueryGuard, versionHostedAssets} from './version-hosted-assets.mjs';
 import {readFile, writeFile, mkdir, copyFile} from 'node:fs/promises';
 import {resolve, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -130,8 +130,9 @@ export async function buildProceduralBeta(outputRoot) {
   };
   sw = freshPrecache(sw);
   // Refresh installed web apps when the shared interface changes between native releases.
-  const shellHash = createHash('sha256').update(JSON.stringify(manifest.files));
-  for (const asset of ['account.html', 'index.html', 'desk-header.js', 'desk-header.css', 'suite-appearance.js', 'suite-appearance.css', 'instructor-led/suite-cloud.js']) {
+  const headerRevision = await createHostedHeaderRevision(outputRoot, manifest.version);
+  const shellHash = createHash('sha256').update(JSON.stringify(manifest.files)).update(headerRevision);
+  for (const asset of ['account.html', 'instructor-led/suite-cloud.js']) {
     shellHash.update(await readFile(resolve(outputRoot, asset)));
   }
   const roomCacheRevision = shellHash.digest('hex').slice(0, 12);
@@ -156,13 +157,13 @@ export async function buildProceduralBeta(outputRoot) {
     && [...requestUrl.searchParams.keys()].every(key => ['position','connection'].includes(key))
     && requestUrl.searchParams.get('position') === 'student'
     && ['online','local',null].includes(requestUrl.searchParams.get('connection'));
-  ${releaseQueryGuard(manifest.version)}
+  ${releaseQueryGuard(manifest.version, headerRevision)}
   if (requestUrl.search && !isRoomWorker && !isControllerPage && !isSuiteAsset) {`);
   await writeFile(swPath,sw);
   const instructorSWPath = resolve(outputRoot,'instructor-led/service-worker.js');
   let instructorSW = await readFile(instructorSWPath,'utf8');
   instructorSW = instructorSW.replace('const APP_SHELL = [', "const APP_SHELL = [\n  '../flow-theme.css',\n  '../iaf-theme.css',\n  '../exercise-motion.js',\n  '../desk-header.js',\n  '../desk-header.css',\n  '../suite-appearance.js',\n  '../suite-appearance.css',\n  '../appearance-dark.css',\n  '../iaf-roundel.png',\n  '../qgh-cloudbreak.webp',\n  '../qgh-towers.webp',\n  '../hero-airspace.webp',\n  '../fonts/ibm-plex-sans-400.ttf',\n  '../fonts/ibm-plex-sans-600.ttf',\n  '../fonts/ibm-plex-mono-500.ttf',\n  '../suite-landing-register.js',");
-  instructorSW = instructorSW.replace('  if (requestUrl.search) {', `  ${releaseQueryGuard(manifest.version)}
+  instructorSW = instructorSW.replace('  if (requestUrl.search) {', `  ${releaseQueryGuard(manifest.version, headerRevision, '../')}
   if (requestUrl.search && !isSuiteAsset) {`);
   instructorSW = freshPrecache(instructorSW);
   instructorSW = instructorSW.replace(/(const CACHE_NAME = `[^`]+)(`;)/, `$1-guide-${manifest.version}-${roomCacheRevision}$2`)
@@ -178,6 +179,6 @@ export async function buildProceduralBeta(outputRoot) {
     const html = await readFile(path, 'utf8');
     await writeFile(path, addLicenseFooter(html, page.startsWith('procedural-beta/') ? '../' : ''), 'utf8');
   }
-  await versionHostedAssets(outputRoot, manifest.version);
+  await versionHostedAssets(outputRoot, manifest.version, headerRevision);
   console.log(`Built ATS SIM BOX Version 1 with Procedural (${manifest.version})`);
 }

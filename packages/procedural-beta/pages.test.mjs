@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import vm from 'node:vm';
 import { parseHTML } from 'linkedom';
+import {headerAssetPaths} from '../../scripts/version-hosted-assets.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
 
 test('Pages package: guide links, assets, unique IDs and safe offline room routes',async()=>{
@@ -23,6 +24,10 @@ test('Pages package: guide links, assets, unique IDs and safe offline room route
   const dist=resolve(root,'apps/web/dist');
   const base='https://example.test/qgh-voice/';
   const release=JSON.parse(readFileSync(resolve(root,'packages/procedural-beta/manifest.json'),'utf8')).version;
+  const {document:home}=parseHTML(readFileSync(resolve(dist,'index.html'),'utf8'));
+  const headerRelease=new URL(home.querySelector('link[href*="suite-appearance.css"]').getAttribute('href'),base).searchParams.get('release');
+  assert.ok(headerRelease?.startsWith(release+'-ui-') && /-ui-[0-9a-f]{12}$/.test(headerRelease),'the header uses a content-specific release');
+  const assetRelease = path => headerAssetPaths.includes(path) ? headerRelease : release;
   for(const file of ['offline-setup.html','offline-setup.md','offline-guide.css']) assert.equal(existsSync(resolve(dist,file)),false,'private handbook must not be published');
   const pages=['index.html','qgh.html','single.html','tactical.html','training-centre.html','user-guide.html','instructor-led/index.html','instructor-led/instructor.html','instructor-led/student.html','instructor-led/training-guide.html','procedural-beta/index.html','procedural-beta/procedural.html','procedural-beta/procedural-guide.html'];
   const redirects=new Set(['user-guide.html','instructor-led/training-guide.html','procedural-beta/procedural-guide.html']);
@@ -65,7 +70,7 @@ test('Pages package: guide links, assets, unique IDs and safe offline room route
       const path=decodeURIComponent(url.pathname.slice('/qgh-voice/'.length));
       assert.ok(existsSync(resolve(dist,path.endsWith('/')?path+'index.html':path)),`${page}: missing ${value}`);
       if ((el.tagName === 'SCRIPT' || (el.tagName === 'LINK' && el.getAttribute('rel') === 'stylesheet')) && /\.(?:css|m?js)$/.test(path) && !/(?:^|\/)(?:service-worker|browser-worker)\.js$/.test(path) && !/^(?:pilot-voices\/|vendor\/pilot-tts\/)/.test(path)) {
-        assert.equal(url.searchParams.get('release'),release,`${page}: runtime ${value} uses this release`);
+        assert.equal(url.searchParams.get('release'),assetRelease(path),`${page}: runtime ${value} uses this release`);
       }
     }
   }
@@ -128,7 +133,7 @@ test('Pages package: guide links, assets, unique IDs and safe offline room route
   for(const path of sw.APP_SHELL) assert.ok(existsSync(resolve(dist,path.endsWith('/')?path+'index.html':path)),`missing precache ${path}`);
   for (const path of ['scope-visuals.js','procedural-beta/scope-visuals.js','procedural-beta/suite-entry.css','iaf-theme.css']) {
     assert.ok(sw.APP_SHELL.includes('./'+path),`${path}: available in suite offline shell`);
-    assert.equal(sw.shellCacheKey(new Request(new URL(path+'?release='+release,base))).url,new URL(path,base).href,`${path}: current release uses offline asset`);
+    assert.equal(sw.shellCacheKey(new Request(new URL(path+'?release='+assetRelease(path),base))).url,new URL(path,base).href,`${path}: current release uses offline asset`);
   }
   assert.ok(sw.APP_SHELL.includes('./iaf-roundel.png'),'IAF roundel is available in suite offline shell');
   assert.equal(sw.shellCacheKey(new Request(new URL('iaf-roundel.png',base))).url,new URL('iaf-roundel.png',base).href,'IAF roundel uses its canonical offline asset');
@@ -141,7 +146,8 @@ test('Pages package: guide links, assets, unique IDs and safe offline room route
     const publicUrl = new URL(file, base);
     assert.equal(sw.shellCacheKey(new Request(publicUrl))?.url, publicUrl.href, file);
   }
-  assert.equal(sw.shellCacheKey(new Request(new URL('flow-theme.css?release='+release,base))).url,new URL('flow-theme.css',base).href);
+  assert.equal(sw.shellCacheKey(new Request(new URL('flow-theme.css?release='+headerRelease,base))).url,new URL('flow-theme.css',base).href);
+  assert.equal(sw.shellCacheKey(new Request(new URL('flow-theme.css?release='+release,base))),null);
   assert.equal(sw.shellCacheKey(new Request(new URL('flow-theme.css?release=untrusted',base))),null);
   for(const file of ['service-worker.js','instructor-led/service-worker.js']) {
     const handlers=new Map();let requests,installation;

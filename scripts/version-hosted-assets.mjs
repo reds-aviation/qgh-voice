@@ -10,10 +10,28 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
 
 import {readFile, readdir, writeFile} from 'node:fs/promises';
 import {relative, resolve} from 'node:path';
+import {createHash} from 'node:crypto';
 
 const assetExtension = /\.(?:css|m?js|wasm|json)$/i;
 const stableWorker = /(?:^|\/)(?:service-worker|browser-worker)\.js$/;
 const integrityManaged = /^(?:pilot-voices\/|vendor\/(?:pilot-tts\/|vosk-browser-[\d.]+\.js$))/;
+
+export const headerAssetPaths = Object.freeze([
+  'suite-appearance.css', 'suite-appearance.js', 'appearance-dark.css',
+  'suite-landing.css', 'suite-landing-register.js', 'flow-theme.css',
+  'iaf-theme.css', 'desk-header.css', 'desk-header.js'
+]);
+
+// The hosted interface can change between native app releases. A previous
+// service worker must yield these new URLs to the network until it activates.
+export async function createHostedHeaderRevision(outputRoot, revision) {
+  safeRevision(revision);
+  const hash = createHash('sha256');
+  for (const path of ['index.html', ...headerAssetPaths]) {
+    hash.update(path).update('\0').update(await readFile(resolve(outputRoot,path))).update('\0');
+  }
+  return safeRevision(revision + '-ui-' + hash.digest('hex').slice(0,12));
+}
 
 function safeRevision(revision) {
   if (!/^[a-z0-9][a-z0-9.+-]{0,79}$/i.test(revision)) throw new Error('Invalid hosted asset revision.');
@@ -22,8 +40,9 @@ function safeRevision(revision) {
 
 // Existing workers and their room names are lifetime identities, not hot-swap
 // targets. Their imports/WASM are qualified when a fresh worker is loaded.
-export async function versionHostedAssets(outputRoot, revision) {
+export async function versionHostedAssets(outputRoot, revision, headerRevision = revision) {
   safeRevision(revision);
+  safeRevision(headerRevision);
   const root = resolve(outputRoot), files = [];
   async function inventory(directory) {
     for (const entry of await readdir(directory, {withFileTypes:true})) {
@@ -39,7 +58,7 @@ export async function versionHostedAssets(outputRoot, revision) {
     const url = new URL(reference, 'https://suite-build.invalid/' + emitter);
     const target = url.pathname.slice(1);
     if (!assets.has(target) || stableWorker.test(target)) return reference;
-    url.searchParams.set('release', revision);
+    url.searchParams.set('release', headerAssetPaths.includes(target) ? headerRevision : revision);
     return reference.split(/[?#]/, 1)[0] + url.search + url.hash;
   }
   for (const file of files) {
@@ -65,13 +84,20 @@ export async function versionHostedAssets(outputRoot, revision) {
 // The path/method/origin allowlist runs before this query check. Only the exact
 // current revision can use its query-free offline shell entry; an older worker
 // must let a new release reach the network rather than supply old cached code.
-export function releaseQueryGuard(revision) {
+export function releaseQueryGuard(revision, headerRevision = revision, suiteRelativeRoot = './') {
   safeRevision(revision);
-  return `const isSuiteAsset = !PAGE_SHELL_PATHS.has(requestUrl.pathname)
+  safeRevision(headerRevision);
+  if (!['./','../'].includes(suiteRelativeRoot)) throw new Error('Invalid suite worker root.');
+  const selectRevision = headerRevision === revision ? `const suiteRevision = '${revision}';` : `const assetName = requestUrl.pathname.slice(requestUrl.pathname.lastIndexOf('/') + 1);
+  const sharedHeader = ${JSON.stringify(headerAssetPaths)}.includes(assetName)
+    && requestUrl.pathname === new URL('${suiteRelativeRoot}' + assetName, self.registration.scope).pathname;
+  const suiteRevision = sharedHeader ? '${headerRevision}' : '${revision}';`;
+  return `${selectRevision}
+  const isSuiteAsset = !PAGE_SHELL_PATHS.has(requestUrl.pathname)
     && /\\.(?:css|m?js|wasm|json)$/i.test(requestUrl.pathname)
     && !/(?:^|\\/)(?:service-worker|browser-worker)\\.js$/.test(requestUrl.pathname)
     && !/(?:^|\\/)(?:pilot-voices\\/|vendor\\/pilot-tts\\/)/.test(requestUrl.pathname)
-    && requestUrl.searchParams.get('release') === '${revision}'
+    && requestUrl.searchParams.get('release') === suiteRevision
     && [...requestUrl.searchParams.keys()].length === new Set(requestUrl.searchParams.keys()).size
     && [...requestUrl.searchParams.keys()].every(key => ['v', 'release'].includes(key))
     && (!requestUrl.searchParams.has('v') || requestUrl.searchParams.get('v') === APP_VERSION);`;

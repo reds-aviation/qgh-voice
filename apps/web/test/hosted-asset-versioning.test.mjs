@@ -14,7 +14,7 @@ import {tmpdir} from 'node:os';
 import {dirname, join, resolve} from 'node:path';
 import test from 'node:test';
 import vm from 'node:vm';
-import {releaseQueryGuard, versionHostedAssets} from '../../../scripts/version-hosted-assets.mjs';
+import {createHostedHeaderRevision, headerAssetPaths, releaseQueryGuard, versionHostedAssets} from '../../../scripts/version-hosted-assets.mjs';
 
 const root = resolve(import.meta.dirname, '../../..');
 const revision = '2026.10.03.5';
@@ -99,17 +99,19 @@ test('hosted pages and nested runtime dependencies load one release while room i
   }
 });
 
-async function shellHarness(kind, currentRevision = revision) {
+async function shellHarness(kind, currentRevision = revision, headerRevision) {
   const isRoot = kind === 'root';
   const scope = isRoot ? base : base+'instructor-led/';
   const version = isRoot ? '5.0.5' : '0.2.9-beta.1';
   const template = await readFile(resolve(root,isRoot?'apps/web/static/service-worker.js':'apps/suite-web/static/service-worker.js'),'utf8');
   const proc = isRoot ? './procedural-beta/' : '../procedural-beta/';
   const paths = ['scope-workspace.css','chart-workshop.js','procedural-engine.wasm','india-airspace.json','browser-worker.js','service-worker.js'].map(path=>proc+path);
+  const suiteRoot = isRoot ? './' : '../';
+  paths.push(...['suite-appearance.css','suite-appearance.js','desk-header.css','desk-header.js'].map(name => suiteRoot + name));
   paths.push('../flow-theme.css','./pilot-voices/manifest.json','./vendor/pilot-tts/model.wasm');
   let source = template.replaceAll(isRoot?'__QGH_VERSION__':'__ATC_SUITE_VERSION__',version)
     .replace('const APP_SHELL = [', 'const APP_SHELL = [\n'+paths.map(path=>`  '${path}',`).join('\n'));
-  source = source.replace('  if (requestUrl.search) {', `  ${releaseQueryGuard(currentRevision)}\n  if (requestUrl.search && !isSuiteAsset) {`);
+  source = source.replace('  if (requestUrl.search) {', `  ${releaseQueryGuard(currentRevision, headerRevision, suiteRoot)}\n  if (requestUrl.search && !isSuiteAsset) {`);
   const handlers = new Map(), matches = [], cache = {match:async request=>{matches.push(request.url);return new Response('cached current shell');}};
   const context = vm.createContext({URL,Request,Response,Set,Promise,
     caches:{open:async()=>cache},
@@ -118,7 +120,53 @@ async function shellHarness(kind, currentRevision = revision) {
   return {key,fetch:handlers.get('fetch'),matches,scope,version,proc};
 }
 
+test('editing the header changes its URLs without changing the simulator release or unrelated assets', async t => {
+  const output = await mkdtemp(join(tmpdir(), 'qgh-header-update-'));
+  t.after(() => rm(output, {recursive:true,force:true}));
+  const home = '<link rel="stylesheet" href="suite-appearance.css"><script src="suite-appearance.js"></script><script src="simulator.js"></script>';
+  await writeFile(join(output, 'index.html'), home);
+  for (const name of [...headerAssetPaths, 'simulator.js']) await writeFile(join(output, name), '/* original bytes */');
+  const first = await createHostedHeaderRevision(output, revision);
+  await writeFile(join(output, 'simulator.js'),'/* unrelated change */');
+  assert.equal(await createHostedHeaderRevision(output, revision), first);
+  for (const changed of ['suite-appearance.css', 'suite-appearance.js', 'index.html']) {
+    const file = join(output, changed), original = await readFile(file);
+    await writeFile(file, Buffer.concat([original, Buffer.from('\n ')]));
+    assert.notEqual(await createHostedHeaderRevision(output, revision), first, changed);
+    await writeFile(file, original);
+  }
+  await versionHostedAssets(output, revision, first);
+  const page = await readFile(join(output,'index.html'),'utf8');
+  for (const asset of ['suite-appearance.css','suite-appearance.js']) assert.ok(page.includes(`${asset}?release=${first}"`), asset);
+  assert.ok(page.includes(`simulator.js?release=${revision}"`));
+});
+
 for (const kind of ['root','instructor']) {
+  test(`${kind} worker yields a newer header to the network and serves matching assets offline`, async () => {
+    const previous = await shellHarness(kind);
+    const firstHeader = `${revision}-ui-111111111111`, nextHeader = `${revision}-ui-222222222222`;
+    const first = await shellHarness(kind, revision, firstHeader);
+    const latest = await shellHarness(kind, revision, nextHeader);
+    for (const name of ['suite-appearance.css','suite-appearance.js','desk-header.css','desk-header.js']) {
+      const canonical = new URL(name, base).href;
+      const request = new Request(`${canonical}?release=${nextHeader}`);
+      assert.equal(previous.key(new Request(`${canonical}?release=${revision}`)).url, canonical, 'old worker has the header in its shell');
+      for (const older of [previous, first]) {
+        older.fetch({request, respondWith(){assert.fail('an older worker intercepted new header content');}});
+        assert.equal(older.matches.length, 0, 'older worker never consulted its stale cache');
+      }
+      let response;
+      latest.fetch({request, respondWith(value){response=value;}});
+      assert.equal(await (await response).text(), 'cached current shell');
+      assert.equal(latest.matches.at(-1), canonical);
+      assert.equal(latest.key(new Request(`${canonical}?release=${firstHeader}`)), null);
+      assert.equal(latest.key(new Request(`${canonical}?release=${revision}`)), null);
+    }
+    const other = new URL(latest.proc+'chart-workshop.js',latest.scope).href;
+    assert.equal(latest.key(new Request(other+'?release='+nextHeader)),null);
+    assert.equal(latest.key(new Request(other+'?release='+revision)).url,other);
+  });
+
   test(`${kind} worker serves only the current release-qualified runtime from canonical offline keys`, async () => {
     const harness = await shellHarness(kind);
     for (const filename of ['scope-workspace.css','chart-workshop.js','procedural-engine.wasm','india-airspace.json']) {
@@ -144,7 +192,6 @@ for (const kind of ['root','instructor']) {
 
 test('hosted qualification runs after the final generated content and both worker guards use it', async () => {
   const build = await readFile(resolve(root,'scripts/build-procedural-beta.mjs'),'utf8');
-  assert.equal((build.match(/\$\{releaseQueryGuard\(manifest\.version\)\}/g)||[]).length,2);
-  assert.ok(build.indexOf('await versionHostedAssets(outputRoot, manifest.version)')>build.indexOf('await buildInstalledBrand(outputRoot, root)'));
+  assert.ok(build.indexOf('await versionHostedAssets(outputRoot, manifest.version, headerRevision)')>build.indexOf('await buildInstalledBrand(outputRoot, root)'));
   assert.throws(()=>releaseQueryGuard("x';attack()//"),/Invalid hosted asset revision/);
 });

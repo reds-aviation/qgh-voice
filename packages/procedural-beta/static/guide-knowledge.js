@@ -639,13 +639,14 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       "controls": [],
       "anchor": "session",
       "priority": true,
-      "match": "\\b(?:wrong|incorrect|expired|rejected|invalid)\\b.*\\bpin\\b|\\bpin\\b.*\\b(?:wrong|incorrect|expired|rejected|invalid|not working)\\b|\\b(?:update available|update the app|update simulator|update safely|cached layout|older layout)\\b",
-      "text": "Update outside the exercise: finish first, return to Suite home or the exercise entry page, accept Update available · reload if offered, then reopen your exercise flow. No update prompt is needed while traffic runs. For a rejected PIN, check that both positions use the same Exercise connection. This device needs the same PC, browser profile and site address; other devices need Online room with internet on both. Copy the PIN currently shown in the instructor Session panel. If an older cached release rejected it, update at entry before creating a new session and sharing its new PIN. An old PIN does not join a newly created session.",
+      "match": "\\b(?:wrong|incorrect|expired|rejected|invalid)\\b.*\\bpin\\b|\\bpin\\b.*\\b(?:wrong|incorrect|expired|rejected|invalid|not working)\\b|\\b(?:update available|update the app|update simulator|update safely|cached layout|older layout|header looks different|unstyled header|missing header icons)\\b",
+      "text": "Update outside the exercise: finish first, return to Suite home or the exercise entry page, accept Update available · reload if offered, then reopen your exercise flow. On Home, if the title is underlined or the header icons are missing, reload the page while online. If an update is waiting, select Update available · reload near the bottom of Home. Your saved exercises stay on this device. For a rejected PIN, check that both positions use the same Exercise connection. This device needs the same PC, browser profile and site address; other devices need Online room with internet on both. Copy the PIN currently shown in the instructor Session panel. If an older cached release rejected it, update at entry before creating a new session and sharing its new PIN. An old PIN does not join a newly created session.",
       "questions": [
         "Why is my PIN rejected?",
         "Incorrect session PIN",
         "The local PIN is not working",
-        "Where can I update the app?"
+        "Where can I update the app?",
+        "Why are the header icons missing?"
       ]
     },
     {
