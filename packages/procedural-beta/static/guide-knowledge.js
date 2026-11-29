@@ -93,7 +93,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       "anchor": "answer-install-web-app",
       "priority": true,
       "match": "\\b(?:install(?:ing)? (?:ats sim box|(?:the |this |a )?(?:web app|app|website|simulator))|add to home screen|where (?:is|s) (?:the )?install(?:ation)? (?:button|option)|public (?:app |simulator )?(?:address|link)|old github (?:pages )?(?:app|install(?:ation)?|bookmark|link))\\b",
-      "text": "Open https://voice-qgh-reds.netlify.app/ and select Install web app at the top of Home. Confirm in the browser prompt to add the app. If the button says Install help, follow the steps for your browser. On iPhone or iPad, open the home page in Safari, tap Share, then choose Add to Home Screen. Enable Open as Web App if shown, then tap Add. If your old GitHub installation still opens a saved setup, download the setup there and import it on Netlify. Browser storage is separate for each site. For local training without internet, open Training Guide and choose Offline setup.",
+      "text": "Open https://voice-qgh-reds.netlify.app/ and select Install web app near the bottom of Home. Confirm in the browser prompt to add the app. If the button says Install help, follow the steps for your browser. On iPhone or iPad, open the home page in Safari, tap Share, then choose Add to Home Screen. Enable Open as Web App if shown, then tap Add. If your old GitHub installation still opens a saved setup, download the setup there and import it on Netlify. Browser storage is separate for each site. For local training without internet, open Training Guide and choose Offline setup.",
       "intro": "Open voice-qgh-reds.netlify.app, select Install web app on Home and confirm in your browser.",
       "questions": [
         "Where is the install button?",
@@ -445,15 +445,15 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
         "qgh"
       ],
       "match": "\\b(?:dark mode|light mode|colour theme|color theme|tab colours|change theme)\\b",
-      "intro": "Use the Dark mode switch to change the display.",
-      "text": "Find Dark mode in the header or exercise toolbar. Switch it on for Dark or off for Light. Your first visit follows your device setting. Other simulator windows on this site follow your choice. A line marks the selected tab. The same tab stays selected when you switch themes or move the pointer over it.",
+      "intro": "Open Settings and choose System, Light or Dark.",
+      "text": "System follows the device appearance. Light or Dark applies your choice to simulator windows on this site. Settings also lets you choose a microphone for offline recognition and adjust the volume of pilot readbacks.",
       "questions": [
         "How do I switch to dark mode?",
         "How do I change the tab colours?"
       ],
       "pointers": [
-        "Find Dark mode in the header or on the exercise desk.",
-        "Turn the switch on for Dark or off for Light."
+        "Open Settings from the header.",
+        "Select System, Light or Dark. Close Settings to return to your exercise."
       ]
     },
     {
@@ -686,7 +686,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       "anchor": "session",
       "priority": true,
       "match": "\\b(?:log ?out|log ?off|leave (?:this |the |my )?(?:desk|position))\\b",
-      "text": "Logout is hidden on fresh entry and the starting traffic input page before the exercise has begun. Use ATS suite Home in normal navigation to leave those pages. Once an exercise is open, Logout is available at the top right in the workspace, waiting position and review. Returning to traffic setup after exercise progress retains Logout and Return to exercise. It asks: Log out and return to ATS suite Home? Current exercise progress will be lost. Cancel or Escape keeps the current position open and preserves the current attempt. Log out discards this tab’s current exercise progress and recovery, leaves the position and returns to ATS suite Home. Saved starting exercises in the browser library are retained. If leaving cannot complete, the current screen remains open with an error. Use Terminate to finish traffic and review the attempt; use Logout to discard current progress and leave.",
+      "text": "From the live desk, open Settings and choose Leave exercise. The confirmation reads ‘Log out and return to ATS suite Home? Current exercise progress will be lost.’ Cancel or Escape preserves the current attempt. Log out discards this tab’s current exercise progress and recovery. Saved starting exercises are retained. End exercise opens the debrief.",
       "questions": [
         "Where is Logout?",
         "Can I log out during an exercise?",
@@ -818,7 +818,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       "anchor": "help",
       "priority": true,
       "match": "\\b(?:embeddings?|rag|llm|artificial intelligence|limitations?|learning|trained|smart answers|update (?:the )?guides)\\b",
-      "text": "Select Saarthi · Simulator guide on the entry screen or open the guide from your desk, including during a running exercise. Ask “Why can’t I start?” to check admission and Ready status for your position. In Procedural, ask “Where do I draw an ATS route?” and choose Show me to highlight the next available control. Choose the control yourself to proceed. Ask “Tell me more” for an example or the relevant Training guide section. For “How do I save?”, choose what you want to keep. Saarthi works offline using the same release knowledge as the Training guide and screen tour. It does not inspect live traffic or invent operational clearances. Every feature change must update this shared knowledge before release. I am also learning. If I’m unable to answer, please refer to the training guide.",
+      "text": "From an entry screen, open Settings and select Ask Saarthi. During an exercise, choose Help on the desk. Ask “Why can’t I start?” to check admission and Ready status for your position. In Procedural, ask “Where do I draw an ATS route?” and choose Show me to highlight the next available control. Choose the control yourself to proceed. Ask “Tell me more” for an example or the relevant Training guide section. For “How do I save?”, choose what you want to keep. Saarthi works offline using the same release knowledge as the Training guide and screen tour. It does not inspect live traffic or invent operational clearances. Every feature change must update this shared knowledge before release. I am also learning. If I’m unable to answer, please refer to the training guide.",
       "questions": [
         "Are you a real AI?",
         "Can you see my aircraft?",
@@ -1773,6 +1773,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     }
   ],
   "tours": [
+    {"pages":["instructor-entry", "procedural", "single", "tactical", "student", "instructor"],"selector":"[data-ats-settings-open]","title":"Choose appearance and audio in Settings","entry":"appearance"},
     {"pages":["instructor"],"selector":"#controllerVoiceMode","title":"Choose who handles voice calls","entry":"paired-controller-voice","brief":true},
     {"pages":["procedural"],"selector":"#auto-voice-headings","title":"Choose who handles voice calls","entry":"paired-controller-voice","brief":true},
     {

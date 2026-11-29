@@ -637,6 +637,17 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     return clickElement($(id), label);
   }
 
+  function openModeSelection() {
+    const link = $('qghTypeSelection');
+    const label = 'OPENING QGH TYPE SELECTION';
+    // This explicitly confirmed navigation is also available inside Settings.
+    if (link?.parentElement?.getAttribute('data-ats-desk-tools') != null && !link.hidden && !link.disabled) {
+      link.click();
+      return result(true, label);
+    }
+    return clickElement(link, label);
+  }
+
   function isHidden(element) {
     return Boolean(element?.hidden || element?.closest('[hidden]'));
   }
@@ -822,7 +833,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
 
   function runSingleCommand(command) {
     if (command.aircraft && command.aircraft !== 'single') return result(false, 'AIRCRAFT CALLSIGN DOES NOT MATCH THIS EXERCISE');
-    if (command.intent === 'return-to-mode-selection') return clickId('qghTypeSelection', 'OPENING QGH TYPE SELECTION');
+    if (command.intent === 'return-to-mode-selection') return openModeSelection();
     if (command.intent === 'set-listening-mode') return setListeningMode(command.mode);
     if (command.intent === 'set-procedure') {
       const required = requireActiveScreen('setup');
@@ -901,7 +912,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
   }
 
   function runTacticalCommand(command) {
-    if (command.intent === 'return-to-mode-selection') return clickId('qghTypeSelection', 'OPENING QGH TYPE SELECTION');
+    if (command.intent === 'return-to-mode-selection') return openModeSelection();
     if (command.intent === 'set-listening-mode') return setListeningMode(command.mode);
     if (activeScreen('tAnalysis')) return runReviewCommand(command, true);
 

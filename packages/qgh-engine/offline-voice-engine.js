@@ -664,8 +664,11 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       const acquisition = new Promise(resolve => { releaseAcquisition = resolve; });
       this.audioReleaseTasks.add(acquisition);
       try {
+        const microphoneId = root.ATSSuiteSettings?.getAudio()?.microphoneId;
+        const audioConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
+        if (microphoneId) audioConstraints.deviceId = { ideal: microphoneId };
         stream = await root.navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+          audio: audioConstraints,
           video: false
         });
         if (this.audioContext !== audioContext) {

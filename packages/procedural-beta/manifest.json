@@ -9,8 +9,8 @@
     },
     {
       "path": "static/procedural.js",
-      "bytes": 146279,
-      "sha256": "29652989cc66bb2360eb4b129469af395b20751ed8f9338018bfb7648af3482e"
+      "bytes": 146505,
+      "sha256": "7865f18be67aa349917462972136a169d3665d04d5618ce7f080b10c0c0bbd37"
     },
     {
       "path": "static/procedural.css",
@@ -94,8 +94,8 @@
     },
     {
       "path": "static/suite-guide-chat.js",
-      "bytes": 25511,
-      "sha256": "9fbbba63d5cb4a3eef8115cbe64d6574f31fe6fa5108d1df89e05d830f1f09c5"
+      "bytes": 26139,
+      "sha256": "576cd5c744266ccbea3332c4a75fd0a128b4b38ed89a2856a1210e69dd41943c"
     },
     {
       "path": "static/suite-guide-chat.css",
@@ -219,8 +219,8 @@
     },
     {
       "path": "static/guide-knowledge.js",
-      "bytes": 149920,
-      "sha256": "bcaa191ab2e9f066434e092935839d2a11041164329ccb9b41aee7baeb98bd63"
+      "bytes": 149488,
+      "sha256": "a2b6bc9586a728f441fc21ddfb58e940d0c3880744566af5186db8dec8755d95"
     },
     {
       "path": "static/gyani-instructor.png",
@@ -264,8 +264,8 @@
     },
     {
       "path": "static/suite-tour.js",
-      "bytes": 9061,
-      "sha256": "36c80b9daa091a381f8c48877c58a32689bab4b138f294f15aa62162a29864cb"
+      "bytes": 9300,
+      "sha256": "8e20df248e836694d60df29e98e62d049ddd7aa248405fefe1fa85fb17d8c5db"
     },
     {
       "path": "static/suite-tour.css",

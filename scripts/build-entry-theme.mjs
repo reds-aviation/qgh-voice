@@ -11,22 +11,28 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
 import {readFile, writeFile, copyFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 
-function normalizeHeader(html) {
-  return html.replace(/<header\b[^>]*class="[^\"]*(?:entry-header|app-header|tactical-app-header|site-header|topbar|common-header)[^\"]*"[^>]*>[\s\S]*?<\/header>/, header => {
-    header=header.replace(/(<header\b[^>]*class=")([^\"]+)/,'$1$2 iaf-site-header');
-    header=header.replace(/(<(?:a|div)\b[^>]*class=")([^\"]*(?:entry-brand|tactical-brand|header-left|\bbrand\b)[^\"]*)/, '$1$2 iaf-header-brand');
-    if(!header.includes('iaf-header-brand'))header=header.replace(/(<a\b)/,'$1 class="iaf-header-brand"');
-    const credit=/<div\b([^>]*(?:class="[^\"]*(?:entry-credit|tactical-credit|\bcredit\b|\bcreator\b)[^\"]*"|id="creator-credit")[^>]*)>[\s\S]*?<\/div>/;
-    if(credit.test(header)){
-      header=header.replace(credit, full=>{
-        const normalized=/class="/.test(full)?full.replace(/class="([^\"]*)"/,'class="$1 iaf-header-credit"'):full.replace('<div','<div class="iaf-header-credit"');
-        return normalized.replace(/>[\s\S]*<\/div>$/, '><strong>Flt Lt Balaram Reddy</strong><small>Service No. 38703</small></div>');
-      });
-    }else header=header.replace('</header>','<div class="iaf-header-credit"><strong>Flt Lt Balaram Reddy</strong><small>Service No. 38703</small></div></header>');
-    return header.replace(/SERVICE NO\. 38703/g,'Service No. 38703')
-      .replace(/>TRAINING CENTRE</g,'>Training guide<')
-      .replace(/>CHANGE QGH TYPE</g,'>Change QGH type<')
-      .replace(/>TRAINING GUIDE ↗</g,'>Training guide ↗<');
+// Keep each desk’s own header class for its existing setup/live visibility rules.
+function normalizeHeader(html, prefix, surface) {
+  const guideAnchor = ({qgh:'qgh',single:'qgh',tactical:'qgh',instructor:'instructor','host-setup':'instructor',join:'instructor',procedural:'procedural'})[surface];
+  return html.replace(/(<header\b[^>]*class="[^"]*(?:entry-header|app-header|tactical-app-header|site-header|topbar|common-header)[^"]*"[^>]*>)([\s\S]*?)<\/header>/, (_, opening, oldContents) => {
+    const tools = [];
+    // Preserve original IDs, destinations and module listeners for context-specific actions.
+    for (const match of oldContents.matchAll(/<(a|button)\b[^>]*>[\s\S]*?<\/\1>/gi)) {
+      const action = match[0];
+      const label = action.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      if (surface === 'host-setup' && action.includes('class="wordmark"')) {
+        tools.push('<a data-ats-dismiss-settings href="index.html">Choose your position</a>');
+        continue;
+      }
+      if (/training\s+(guide|centre)|suite\s+home|atc\s+suite|ATS\s+SIM\s+BOX/i.test(label)) continue;
+      tools.push(action.replace(/^<(a|button)\b/, '<$1 data-ats-dismiss-settings').replace(/>CHANGE QGH TYPE</g, '>Change QGH type<'));
+    }
+    const help = `<div class="ats-help-dock" data-ats-help-dock></div>`;
+    const guideURL = prefix + 'training-centre.html' + (guideAnchor ? '#' + guideAnchor : '');
+    return opening.replace(/class="/, 'class="ats-masthead ') +
+      `<a class="ats-masthead-brand" href="${prefix}index.html" aria-label="ATS SIM BOX home"><img src="${prefix}iaf-roundel.png" width="40" height="40" alt=""><span>ATS SIM BOX</span></a>
+      <nav class="ats-masthead-actions" aria-label="Suite navigation"><a class="ats-guide-link" href="${guideURL}"${guideAnchor ? ' target="_blank" rel="noopener"' : ''}>Training Guide</a><button type="button" class="ats-settings-trigger" data-ats-settings-open aria-haspopup="dialog">Settings</button></nav>
+      ${tools.length ? '<div data-ats-desk-tools hidden>' + tools.join('') + '</div>' : ''}${help}</header>`;
   });
 }
 
@@ -42,7 +48,7 @@ function styleSuiteHomeLinks(html) {
 // This is a Pages presentation layer. Flight controls and exercise canvases keep
 // their original styles; the selectors follow each existing setup/desk state.
 export async function buildEntryTheme(output, root, version) {
-  for (const asset of ['flow-theme.css', 'iaf-theme.css', 'qgh-cloudbreak.webp', 'exercise-motion.js', 'suite-appearance.js', 'suite-appearance.css', 'appearance-dark.css']) {
+  for (const asset of ['flow-theme.css', 'iaf-theme.css', 'qgh-cloudbreak.webp', 'exercise-motion.js', 'suite-appearance.js', 'suite-appearance.css', 'appearance-dark.css', 'desk-header.js', 'desk-header.css']) {
     await copyFile(resolve(root, 'packages/site-landing', asset), resolve(output, asset));
   }
   const pages = [
@@ -110,7 +116,10 @@ export async function buildEntryTheme(output, root, version) {
       html = html.replace('</head>', `<script defer src="${prefix}exercise-motion.js"></script></head>`);
     }
     html = html.replace('</head>', `<link rel="stylesheet" href="${prefix}suite-appearance.css"><link rel="stylesheet" href="${prefix}appearance-dark.css"><script src="${prefix}suite-appearance.js"></script></head>`);
-    html=styleSuiteHomeLinks(normalizeHeader(html));
+    if (['single', 'tactical', 'host-setup', 'join', 'procedural'].includes(surface)) {
+      html = html.replace('</head>', `<link rel="stylesheet" href="${prefix}desk-header.css"><script defer src="${prefix}desk-header.js"></script></head>`);
+    }
+    html=styleSuiteHomeLinks(normalizeHeader(html, prefix, surface));
     await writeFile(path, html);
   }
 }

@@ -41,7 +41,7 @@ export async function buildProceduralBeta(outputRoot) {
   await copyFile(resolve(outputRoot,'procedural-beta/procedural.html'),resolve(outputRoot,'procedural-beta/index.html'));
   const landingRoot = resolve(root,'packages/site-landing');
   await copyFile(resolve(source,'static/remote-config.js'), resolve(outputRoot,'instructor-led/remote-config.js'));
-  const landingAssets = ['suite-landing.css','suite-landing-register.js','hero-radar.js','hero-airspace.webp','hero-airspace-760.webp','qgh-towers.webp','procedural-airspace.webp','aircraft-icon.webp','instructor-icon.webp','iaf-roundel.png'];
+  const landingAssets = ['suite-landing.css','suite-landing-register.js','hero-radar.js','hero-airspace.webp','hero-airspace-760.webp','qgh-towers.webp','procedural-airspace.webp','aircraft-icon.webp','instructor-icon.webp','iaf-roundel.png','account.html'];
   for (const asset of landingAssets) await copyFile(resolve(landingRoot,asset),resolve(outputRoot,asset));
 
   // Keep the already-built QGH exercise picker at a stable hosted-suite URL.
@@ -129,9 +129,12 @@ export async function buildProceduralBeta(outputRoot) {
     return source.replace('cache.addAll(APP_SHELL)', "cache.addAll(APP_SHELL.map(asset => new Request(new URL(asset, self.registration.scope), {cache: 'reload'})))");
   };
   sw = freshPrecache(sw);
-  // A hosted room fix also reaches installed web apps between native releases.
-  const roomCacheRevision = createHash('sha256').update(JSON.stringify(manifest.files))
-    .update(await readFile(resolve(outputRoot, 'instructor-led/suite-cloud.js'))).digest('hex').slice(0, 12);
+  // Refresh installed web apps when the shared interface changes between native releases.
+  const shellHash = createHash('sha256').update(JSON.stringify(manifest.files));
+  for (const asset of ['account.html', 'index.html', 'desk-header.js', 'desk-header.css', 'suite-appearance.js', 'suite-appearance.css', 'instructor-led/suite-cloud.js']) {
+    shellHash.update(await readFile(resolve(outputRoot, asset)));
+  }
+  const roomCacheRevision = shellHash.digest('hex').slice(0, 12);
   sw = sw.replace(/(const CACHE_NAME = `[^`]+)(`;)/, `$1-suite-${manifest.version}-${roomCacheRevision}$2`);
   sw = sw.replace("  './index.html',","  './index.html',\n  './qgh.html',\n  './suite-landing.css',\n  './suite-landing-register.js',\n  './hero-airspace.webp',\n  './hero-airspace-760.webp',\n  './hero-radar.js',\n  './qgh-towers.webp',\n  './procedural-airspace.webp',\n  './aircraft-icon.webp',\n  './instructor-icon.webp',\n  './iaf-roundel.png',");
   sw = sw.replace("['./', './index.html', './user-guide.html'","['./', './index.html', './qgh.html', './user-guide.html'");
@@ -139,11 +142,12 @@ export async function buildProceduralBeta(outputRoot) {
   // The assistant assets are shared, cacheable and never fetch an AI service.
   sw = sw.replace("  './qgh.html',", "  './qgh.html',\n  './procedural-beta/guide-knowledge.js',\n  './procedural-beta/suite-guide-chat.js',\n  './procedural-beta/suite-guide-chat.css',\n  './procedural-beta/gyani-instructor.png',");
   const proceduralShell = [...manifest.files.filter(file => file.path.startsWith('static/')).map(file => './procedural-beta/' + file.path.slice(7)), './procedural-beta/index.html', './procedural-beta/'];
-  const uncached = proceduralShell.filter(path => !sw.includes(`'${path}'`));
+  const publicShell = [...proceduralShell, './account.html'];
+  const uncached = publicShell.filter(path => !sw.includes(`'${path}'`));
   sw = sw.replace('const APP_SHELL = [', 'const APP_SHELL = [\n' + uncached.map(path => `  '${path}',`).join('\n'));
-  sw = sw.replace('const APP_SHELL = [', "const APP_SHELL = [\n  './flow-theme.css',\n  './iaf-theme.css',\n  './exercise-motion.js',\n  './suite-appearance.js',\n  './suite-appearance.css',\n  './appearance-dark.css',\n  './qgh-cloudbreak.webp',");
+  sw = sw.replace('const APP_SHELL = [', "const APP_SHELL = [\n  './flow-theme.css',\n  './iaf-theme.css',\n  './exercise-motion.js',\n  './desk-header.js',\n  './desk-header.css',\n  './suite-appearance.js',\n  './suite-appearance.css',\n  './appearance-dark.css',\n  './qgh-cloudbreak.webp',");
   if (uncached.length && !sw.includes(`'${uncached[0]}'`)) throw new Error('Procedural offline shell was not updated');
-  sw = sw.replace("['./', './index.html', './qgh.html'", "['./procedural-beta/', './procedural-beta/index.html', './procedural-beta/procedural.html', './procedural-beta/procedural-guide.html', './', './index.html', './qgh.html'");
+  sw = sw.replace("['./', './index.html', './qgh.html'", "['./account.html', './procedural-beta/', './procedural-beta/index.html', './procedural-beta/procedural.html', './procedural-beta/procedural-guide.html', './', './index.html', './qgh.html'");
   sw = sw.replace('  if (requestUrl.search) {', `  const proceduralRoot = new URL('./procedural-beta/', self.registration.scope).pathname;
   const isRoomWorker = requestUrl.pathname === proceduralRoot + 'browser-worker.js'
     && [...requestUrl.searchParams.keys()].every(key => key === 'room')
@@ -157,7 +161,7 @@ export async function buildProceduralBeta(outputRoot) {
   await writeFile(swPath,sw);
   const instructorSWPath = resolve(outputRoot,'instructor-led/service-worker.js');
   let instructorSW = await readFile(instructorSWPath,'utf8');
-  instructorSW = instructorSW.replace('const APP_SHELL = [', "const APP_SHELL = [\n  '../flow-theme.css',\n  '../iaf-theme.css',\n  '../exercise-motion.js',\n  '../suite-appearance.js',\n  '../suite-appearance.css',\n  '../appearance-dark.css',\n  '../iaf-roundel.png',\n  '../qgh-cloudbreak.webp',\n  '../qgh-towers.webp',\n  '../hero-airspace.webp',\n  '../fonts/ibm-plex-sans-400.ttf',\n  '../fonts/ibm-plex-sans-600.ttf',\n  '../fonts/ibm-plex-mono-500.ttf',\n  '../suite-landing-register.js',");
+  instructorSW = instructorSW.replace('const APP_SHELL = [', "const APP_SHELL = [\n  '../flow-theme.css',\n  '../iaf-theme.css',\n  '../exercise-motion.js',\n  '../desk-header.js',\n  '../desk-header.css',\n  '../suite-appearance.js',\n  '../suite-appearance.css',\n  '../appearance-dark.css',\n  '../iaf-roundel.png',\n  '../qgh-cloudbreak.webp',\n  '../qgh-towers.webp',\n  '../hero-airspace.webp',\n  '../fonts/ibm-plex-sans-400.ttf',\n  '../fonts/ibm-plex-sans-600.ttf',\n  '../fonts/ibm-plex-mono-500.ttf',\n  '../suite-landing-register.js',");
   instructorSW = instructorSW.replace('  if (requestUrl.search) {', `  ${releaseQueryGuard(manifest.version)}
   if (requestUrl.search && !isSuiteAsset) {`);
   instructorSW = freshPrecache(instructorSW);

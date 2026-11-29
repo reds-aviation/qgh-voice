@@ -252,6 +252,10 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     for (let index = 0; index < fadeSamples; index += 1) {
       channel[leadSamples + index] *= (index + 1) / fadeSamples;
     }
+    const volume = root.ATSSuiteSettings?.getAudio()?.pilotVolume ?? 1;
+    if (volume !== 1) {
+      for (let index = leadSamples; index < channel.length; index += 1) channel[index] *= volume;
+    }
     return { buffer, pace, durationSeconds };
   }
 

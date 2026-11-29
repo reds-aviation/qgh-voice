@@ -1,0 +1,102 @@
+/* The desk shares one header in both themes so lifecycle actions keep their position. */
+body:has(.ats-desk-frame) { --ats-header-height:62px; }
+body:has(#desk:not([hidden]) .ats-desk-frame),
+body.exercise-console:has(#activeWorkspace:not([hidden]) .ats-desk-frame) {
+  --desk-exercise-height:var(--ats-header-height);
+}
+body:has(#desk:not([hidden]) .ats-desk-frame) > .ats-logout-slot > .ats-logout-button,
+body.exercise-console:has(:is(#activeWorkspace,#studentWorkspace):not([hidden]) .ats-desk-frame) > .ats-logout-slot > .ats-logout-button,
+body:has(#console.active .ats-desk-frame) .app-header,
+body:has(#tConsole.active .ats-desk-frame) .tactical-app-header { display:none!important; }
+body :is(#desk,#activeWorkspace,#studentWorkspace,#console,#tConsole) .ats-desk-frame {
+  position:relative; display:block!important; box-sizing:border-box; width:100%; height:auto!important;
+  min-height:0!important; max-height:none; margin:0!important; padding:0!important;
+  border:0; border-radius:0; background:#64b4e6!important; box-shadow:none; z-index:3;
+}
+body :is(#desk,#activeWorkspace,#studentWorkspace,#console,#tConsole) .ats-desk-frame > :not(.ats-desk-header) {display:none!important}
+body :is(#desk,#activeWorkspace,#studentWorkspace,#console,#tConsole) .ats-desk-frame > .ats-desk-header {
+  display:flex; flex-flow:row nowrap; align-items:center; justify-content:flex-start;
+  box-sizing:border-box; min-width:0; width:100%; height:var(--ats-header-height); min-height:0;
+  margin:0; padding:0 clamp(8px,1.4vw,20px)!important; gap:clamp(8px,1.35vw,20px);
+  color:#102c46; background:#64b4e6; border-bottom:1px solid #4984a9;
+  font-family:"Suite Sans",Plex,"IBM Plex Sans",Arial,sans-serif; text-align:left;
+}
+.ats-desk-header *, .ats-desk-header *::before, .ats-desk-header *::after {box-sizing:border-box}
+.ats-desk-header .desk-brand {
+  display:flex; flex-shrink:0; align-items:center; gap:9px; height:34px;
+  border-right:1px solid #4784a8; padding-right:clamp(9px,1.5vw,22px);
+}
+.ats-desk-header .desk-brand img {width:36px;height:36px;object-fit:contain}
+.ats-desk-header .desk-brand > div {display:grid;gap:3px}
+body .ats-desk-header .desk-brand strong {color:#102c46;font:700 15px/1 "Suite Sans",Arial,sans-serif;letter-spacing:.025em}
+body .ats-desk-header .desk-brand small {color:#214963;font:600 12px/1 "Suite Sans",Arial,sans-serif;letter-spacing:0;text-transform:none}
+.ats-desk-header .desk-context {display:flex;align-items:center;gap:clamp(6px,1vw,15px);min-width:0;flex:1 1 auto}
+body :is(#desk,#activeWorkspace,#studentWorkspace,#console,#tConsole) .ats-desk-header .desk-title {
+  display:block;min-width:0;max-width:none;margin:0;color:#102c46;
+  font:700 clamp(16px,1.5vw,20px)/1.2 "Suite Sans",Arial,sans-serif;letter-spacing:-.02em;
+  text-transform:none;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;
+}
+.ats-desk-header .desk-timer {display:inline-flex;align-items:center;flex:none;gap:7px;color:#16384f}
+.ats-desk-header .desk-timer::before {content:"◷";font:700 17px/1 Arial,sans-serif}
+body .ats-desk-header .desk-timer :is(time,strong) {color:#16384f;font:600 14px/1 "Suite Mono",PlexMono,monospace;font-variant-numeric:tabular-nums}
+body :is(#desk,#activeWorkspace,#studentWorkspace,#console,#tConsole) .ats-desk-header .desk-state {
+  display:inline-flex;align-items:center;gap:6px;flex:none;max-width:18ch;overflow-wrap:anywhere;
+  padding:5px 9px;border:1px solid #728998;border-radius:99px;background:#f4f7f9;color:#264358;
+  font:700 12px/1.1 "Suite Sans",Arial,sans-serif;letter-spacing:0;
+}
+.ats-desk-header .desk-state::before {content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+body :is(#desk,#activeWorkspace,#studentWorkspace) .ats-desk-header[data-phase="running"] .desk-state {background:#e7f3ea;color:#205641;border-color:#86b6a4}
+.ats-desk-header .desk-health {color:#60260d;background:#fff3d9;border-radius:4px;padding:3px 6px;font:600 12px/1.15 Arial,sans-serif}
+.ats-desk-header .desk-actions, .ats-desk-header .desk-run-actions, .ats-desk-header .desk-end-group {display:inline-flex;flex:0 0 auto;align-items:center;gap:7px}
+.ats-desk-header .desk-actions {margin-left:auto}
+.ats-desk-header .desk-end-group {border-left:1px solid #4784a8;padding-left:12px;margin-left:2px}
+.ats-desk-header .desk-end-group:has(> [hidden]), .ats-desk-header [hidden] {display:none!important}
+body :is(#desk,#activeWorkspace,#studentWorkspace,#console,#tConsole) .ats-desk-header .desk-actions :is(button:not(.suite-guide-chat__panel *),.desk-help-link) {
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;min-width:0;width:auto;
+  min-height:38px;height:38px;margin:0;padding:0 12px;border:1px solid #66879d;border-radius:7px;
+  background:#fff!important;color:#102c46!important;box-shadow:none!important;
+  font:650 14px/1.1 "Suite Sans",Arial,sans-serif;text-transform:none;letter-spacing:0;text-decoration:none;white-space:nowrap;
+}
+body :is(#desk,#activeWorkspace,#studentWorkspace,#console,#tConsole) .ats-desk-header .desk-actions :is(button:not(.suite-guide-chat__panel *),.desk-help-link):hover:not(:disabled) {background:#e9f3f9!important;border-color:#365c75}
+body :is(#desk,#activeWorkspace,#studentWorkspace,#console,#tConsole) .ats-desk-header .desk-actions button.desk-end {
+  background:#fffafa!important;color:#872333!important;border-color:#995058;
+}
+.ats-desk-header .desk-end::before {content:"";width:10px;height:10px;border:2px solid currentColor;border-radius:2px}
+.ats-desk-header :is(#resume,#startExercise)::before,.ats-desk-header[data-phase="paused"] #pauseExercise::before {content:"";border-block:5px solid transparent;border-left:8px solid currentColor}
+.ats-desk-header #pause::before,.ats-desk-header[data-phase="running"] #pauseExercise::before {content:"";height:12px;width:8px;border-inline:3px solid currentColor}
+.ats-desk-header .desk-actions :is(button,a):focus-visible {outline:3px solid #102c46;outline-offset:2px}
+.ats-desk-header .desk-run-actions button:disabled,.ats-desk-header .desk-end:disabled {opacity:.7}
+body .ats-desk-header[data-phase="running"] #resume,
+body .ats-desk-header:not([data-phase="running"]) #pause,
+body .ats-desk-header:not([data-phase="running"],[data-phase="paused"]) #pauseExercise,
+body .ats-desk-header[data-phase="ended"] .desk-run-actions,
+body .ats-desk-header #clock-controls > [data-tab="debrief"],
+body .desk-help:has(.suite-guide-chat) .desk-help-link,
+body .desk-help .suite-guide-chat__launcher :is(img,.suite-guide-chat__invitation) {display:none!important}
+.ats-desk-header .desk-help {display:flex}
+.ats-desk-header .desk-help .suite-guide-chat__help-label {display:inline;color:inherit;font:inherit}
+.ats-desk-header :is(.desk-help-link,.suite-guide-chat__launcher)::before {content:"?";display:grid;place-items:center;width:16px;height:16px;border:1.6px solid currentColor;border-radius:50%;font:700 12px/1 Arial,sans-serif}
+body .ats-desk-header [hidden] {display:none!important}
+body .ats-desk-header #tTrackMeta {font:600 12px/1.25 "Suite Sans",Arial,sans-serif;color:#173f58}
+@media(max-width:900px) {
+  .ats-desk-header .desk-brand > div {display:none}
+  .ats-desk-header .desk-brand img {width:32px;height:32px}
+}
+@media(max-width:700px) {
+  body :is(#desk,#activeWorkspace,#studentWorkspace,#console,#tConsole) .ats-desk-frame > .ats-desk-header {height:auto;min-height:88px;padding:6px 8px!important;flex-wrap:wrap;gap:5px 8px}
+  .ats-desk-header .desk-context {flex:1 1 calc(100% - 55px);flex-wrap:wrap}
+  .ats-desk-header .desk-context .desk-title {flex:1 1 auto}
+  .ats-desk-header .desk-actions {flex-wrap:wrap;gap:5px;margin-left:auto}
+  .ats-desk-header .desk-end-group {padding-left:5px;margin:0}
+  body :is(#desk,#activeWorkspace,#studentWorkspace,#console,#tConsole) .ats-desk-header .desk-actions :is(button:not(.suite-guide-chat__panel *),.desk-help-link) {min-height:44px;height:auto;padding:6px 8px;font-size:13px}
+}
+@media(forced-colors:active) {
+  .ats-desk-header .desk-state::before {background:CanvasText}
+  .ats-desk-header .desk-actions :is(button,a) {forced-color-adjust:auto}
+}
+/* Keep the original adapter's button group compact on small screens. */
+body :is(#desk,#activeWorkspace) .ats-desk-header #clock-controls,
+body :is(#desk,#activeWorkspace) .ats-desk-header #instructorRunActions {
+  width:auto;min-width:0;max-width:none;flex:0 0 auto;gap:5px;margin:0;order:0;
+}
+.ats-desk-header .ats-settings-trigger::before {content:"⚙";display:inline-block;font:700 16px/1 "Segoe UI Symbol",Arial,sans-serif}

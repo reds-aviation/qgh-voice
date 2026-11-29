@@ -143,7 +143,10 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     const launcher = make('button', 'suite-guide-chat__launcher');
     const avatar = make('img', 'suite-guide-chat__avatar'); avatar.src = new URL('gyani-instructor.png', scriptURL || location.href).href; avatar.alt = ''; avatar.width = 48; avatar.height = 48; avatar.decoding = 'async';
     const invitation = make('span', 'suite-guide-chat__invitation', 'Saarthi · Simulator guide');
+    const helpLabel = make('span', 'suite-guide-chat__help-label', 'Help');
+    helpLabel.hidden = true;
     launcher.append(avatar, invitation); launcher.setAttribute('aria-label', 'Ask Saarthi for simulator help'); launcher.title = 'Saarthi · Simulator guide';
+    launcher.append(helpLabel);
     launcher.type = 'button'; launcher.setAttribute('aria-haspopup', 'dialog');
     launcher.setAttribute('aria-controls', 'suite-guide-chat-panel'); launcher.setAttribute('aria-expanded', 'false');
     const panel = make('section', 'suite-guide-chat__panel'); panel.id = 'suite-guide-chat-panel'; panel.hidden = true;
@@ -257,7 +260,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     function closePanel(restoreFocus = true) {
       panel.hidePopover?.();
       panel.hidden = true; launcher.hidden = false; launcher.setAttribute('aria-expanded', 'false');
-      if (restoreFocus) launcher.focus({ preventScroll: true });
+      if (restoreFocus) (launcher.closest('[data-ats-help-dock]') ? document.querySelector('.ats-masthead [data-ats-settings-open]') : launcher)?.focus({ preventScroll: true });
     }
     function sendQuestion(answerTopic = topic, answerIntent = previousIntent) {
       const question = input.value.trim().slice(0, 1000); if (!question) return;
@@ -285,6 +288,9 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     root.addEventListener('keydown', event => event.stopPropagation());
     root.addEventListener('keyup', event => event.stopPropagation());
     function exerciseDock() {
+      const liveHeader = [...document.querySelectorAll('.desk-help')].find(node =>
+        !node.closest('[hidden]') && node.getClientRects().length);
+      if (liveHeader) return liveHeader;
       const selectors = document.body.classList.contains('desk-open')
         ? ['#work-panel:not([hidden]) > .drawer-head', '#edge-actions', '.exercisebar']
         : ['#activeWorkspace:not([hidden]) #instructorTools', '#activeWorkspace:not([hidden]) .workspace-head',
@@ -298,7 +304,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     let wasRunning = false;
     function syncAvailability() {
       const dock = exerciseDock();
-      const destination = dock || document.querySelector('.topbar nav, .suite-header-left, .entry-program-tabs, .header-links, .header-nav, .app-header .brand, .tactical-app-header .tactical-brand') || document.body;
+      const destination = dock || document.querySelector('[data-ats-help-dock]') || document.querySelector('.topbar nav, .suite-header-left, .entry-program-tabs, .header-links, .header-nav, .app-header .brand, .tactical-app-header .tactical-brand') || document.body;
       const running = activeExercise();
       // A newly started exercise opens with a clear screen. Help opens again
       // only on request and remains open through subsequent clock updates.
@@ -309,8 +315,10 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
         destination.insertBefore(root, drawerTools || null);
       }
       root.classList.toggle('suite-guide-chat--desk', Boolean(dock));
+      helpLabel.hidden = !dock?.classList.contains('desk-help');
     }
     new MutationObserver(syncAvailability).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    document.addEventListener('atsdeskheaderready', syncAvailability);
     const proceduralDrawer = document.getElementById('work-panel');
     if (proceduralDrawer) new MutationObserver(syncAvailability).observe(proceduralDrawer, {attributes:true, attributeFilter:['hidden']});
     for (const console of document.querySelectorAll('#console, #tConsole')) {

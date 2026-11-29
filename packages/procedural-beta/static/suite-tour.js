@@ -17,7 +17,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     if (document.getElementById('suite-tour-open')) return;
     const make = (tag, text, id) => { const el=document.createElement(tag); if(text) el.textContent=text; if(id) el.id=id; return el; };
     const button=make('button','Guided tour','suite-tour-open'); button.type='button'; button.setAttribute('aria-haspopup','dialog');
-    const rail=document.querySelector('#edge-actions .edge-group:last-child, .suite-header-left, .header-left, .topbar nav, .mode-links, .tactical-header-links') || document.querySelector('header');
+    const rail=document.querySelector('[data-ats-help-dock]') || document.querySelector('#edge-actions .edge-group:last-child, .suite-header-left, .header-left, .topbar nav, .mode-links, .tactical-header-links') || document.querySelector('header');
     (rail || document.body).append(button);
     const panel=make('section',null,'suite-tour'); panel.hidden=true; panel.setAttribute('role','dialog'); panel.setAttribute('aria-modal','false'); panel.setAttribute('aria-labelledby','suite-tour-title');
     const progress=make('small'), title=make('h2',null,'suite-tour-title'), description=make('p'), actions=make('div');
@@ -52,7 +52,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     const workspaceReady=()=>page==='single'?visible(document.querySelector('#setup.active')):page==='tactical'&&visible(document.querySelector('#tSetup.active'));
     const rememberFirstUse=()=>{firstUseHandled=true;try{localStorage.setItem(firstUseKey,'1');}catch{}};
     function clearTarget(){target?.classList.remove('suite-tour-target');target=null;}
-    function finish(restore=true){panel.hidden=true;clearTarget();if(restore && !running())button.focus();}
+    function finish(restore=true){panel.hidden=true;clearTarget();if(restore && !running())(button.closest('[data-ats-help-dock]') ? document.querySelector('.ats-masthead [data-ats-settings-open]') : button)?.focus();}
     function show(){
       clearTarget(); const step=steps[index]; target=document.querySelector(step.selector);
       target?.classList.add('suite-tour-target'); target?.scrollIntoView({block:'center',behavior:'auto'});
@@ -89,7 +89,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
         try{firstUseHandled=localStorage.getItem(firstUseKey)==='1';}catch{}
         if(!firstUseHandled)openTour('first');
       }
-      const dock=document.querySelector(document.body.classList.contains('desk-open')?'#edge-actions .edge-group:last-child':'.topbar nav');
+      const dock=document.body.classList.contains('desk-open') ? document.querySelector('#edge-actions .edge-group:last-child') : document.querySelector('[data-ats-help-dock]') || document.querySelector('.topbar nav');
       if(page==='procedural'&&dock&&button.parentElement!==dock)dock.append(button);
     }
     new MutationObserver(update).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','hidden']});

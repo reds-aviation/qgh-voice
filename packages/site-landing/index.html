@@ -34,14 +34,13 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
 </head>
 <body class="suite-home">
   <div class="suite-page">
-    <header class="suite-header">
-      <div class="suite-header-left">
-        <a class="suite-brand" href="./" aria-label="ATS SIM BOX home"><img class="suite-roundel" src="iaf-roundel.png" width="48" height="48" alt=""><span>ATS SIM BOX</span></a>
-        <span class="header-divider" aria-hidden="true"></span>
-        <button class="training-link suite-install" id="installWebApp" type="button" hidden>Install web app</button>
-        <a class="training-link" href="training-centre.html">Training guide</a>
-      </div>
-      <div class="creator-credit iaf-header-credit"><strong>Flt Lt Balaram Reddy</strong><span>Service No. 38703</span></div>
+    <header class="suite-header ats-masthead">
+      <a class="ats-masthead-brand" href="./" aria-label="ATS SIM BOX home"><img src="iaf-roundel.png" width="40" height="40" alt=""><span>ATS SIM BOX</span></a>
+      <nav class="ats-masthead-actions" aria-label="Suite navigation">
+        <a class="ats-guide-link" href="training-centre.html">Training Guide</a>
+        <button type="button" class="ats-settings-trigger" data-ats-settings-open aria-haspopup="dialog">Settings</button>
+      </nav>
+      <div class="ats-help-dock" data-ats-help-dock></div>
     </header>
 
     <main>
@@ -88,7 +87,8 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     </main>
 
     <div class="suite-footer">
-      <span>Independent ATC training simulator</span>
+      <div class="ats-footer-credit"><strong>Flt Lt Balaram Reddy</strong><span>Service No. 38703 · Independent ATC training simulator</span></div>
+      <button class="suite-install" id="installWebApp" type="button" hidden>Install web app</button>
       <div class="entry-native-downloads" id="nativeDownloads" hidden>
         <a id="downloadWindows" href="#" target="_blank" rel="noopener noreferrer" hidden>Windows installer</a>
         <a id="downloadAndroid" href="#" target="_blank" rel="noopener noreferrer" hidden>Android APK</a>

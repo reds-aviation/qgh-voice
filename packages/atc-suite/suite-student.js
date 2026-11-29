@@ -290,6 +290,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       };
       const utterance = new SpeechSynthesisUtterance(caption); utterance.rate = 1.15; utterance.pitch = .9;
       utterance.voice = voice;
+      utterance.volume = globalThis.ATSSuiteSettings?.getAudio()?.pilotVolume ?? 1;
       utterance.onstart = () => notify('started');
       utterance.onend = () => notify('ended');
       utterance.onerror = () => { notify('unavailable'); byId('audioAvailability').textContent = 'Device audio unavailable. Continue with pilot captions.'; };

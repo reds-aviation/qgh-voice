@@ -111,12 +111,14 @@ function loadEngineRuntime(options) {
     Response,
     Worker: function Worker() {},
     AudioContext: FakeAudioContext,
+    ATSSuiteSettings: config.settings,
     Vosk: {
       createModel: async () => ({ KaldiRecognizer: FakeRecognizer })
     },
     navigator: {
       mediaDevices: {
-        getUserMedia: async () => {
+        getUserMedia: async constraints => {
+          state.captureConstraints = constraints;
           state.streamRequests += 1;
           state.contextPresentAtStreamRequest = state.audioContexts.length > 0;
           if (config.deferStream) return new Promise((resolve, reject) => {
@@ -200,6 +202,15 @@ test('offline grammar admits spoken standalone numeric callsigns', () => {
       { id: 'C', callsign: '789' }, { id: 'D', callsign: '999' }]
   }).aircraft, 'A');
   assert.ok(Buffer.byteLength(tactical.grammarJson) < 490_000);
+});
+
+test('uses the preferred microphone on capture and allows fallback to an available device', async () => {
+  const runtime = loadEngineRuntime({ settings: { getAudio: () => ({ microphoneId: 'headset' }) } });
+  const session = runtime.api.create();
+  await session.start({});
+  assert.equal(runtime.state.captureConstraints.audio.deviceId.ideal, 'headset');
+  assert.equal(runtime.state.captureConstraints.audio.noiseSuppression, true);
+  session.cancel();
 });
 
 test('forwards recognizer partial text and suppresses partials while finalizing', async () => {

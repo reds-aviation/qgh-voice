@@ -27,7 +27,7 @@ test('shared entry rules follow the generated Pages theme on both training famil
     await writeFile(resolve(source,'packages/site-landing/flow-theme.css'),'/* generated theme */');
     await writeFile(resolve(source,'packages/site-landing/iaf-theme.css'),'/* IAF theme */');
     await writeFile(resolve(source,'packages/site-landing/qgh-cloudbreak.webp'),'fixture');
-    for (const asset of ['exercise-motion.js','suite-appearance.js','suite-appearance.css','appearance-dark.css']) {
+    for (const asset of ['exercise-motion.js','suite-appearance.js','suite-appearance.css','appearance-dark.css','desk-header.js','desk-header.css']) {
       await writeFile(resolve(source,'packages/site-landing',asset),'fixture');
     }
     for (const page of [...entryPages,...otherPages]) {
@@ -95,7 +95,7 @@ test('built entry pages keep one Prepare your position label in shared and legac
     await writeFile(resolve(source,'packages/site-landing/flow-theme.css'),'/* generated theme */');
     await writeFile(resolve(source,'packages/site-landing/iaf-theme.css'),'/* IAF theme */');
     await writeFile(resolve(source,'packages/site-landing/qgh-cloudbreak.webp'),'fixture');
-    for (const asset of ['exercise-motion.js','suite-appearance.js','suite-appearance.css','appearance-dark.css']) {
+    for (const asset of ['exercise-motion.js','suite-appearance.js','suite-appearance.css','appearance-dark.css','desk-header.js','desk-header.css']) {
       await writeFile(resolve(source,'packages/site-landing',asset),'fixture');
     }
     const procedural = await readFile(resolve(repositoryRoot,'packages/procedural-beta/static/procedural.html'),'utf8');

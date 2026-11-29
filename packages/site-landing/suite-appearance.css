@@ -451,3 +451,125 @@ html[data-theme="dark"] #work-panel:has(#tab-debrief:not([hidden])) .drawer-head
     .scope-toolbar #scope-title { flex-basis:100%; }
   }
 }
+
+/* Global chrome and the device settings drawer use the same colours on each entry screen. */
+.ats-masthead, #ats-settings {
+  --ats-ink: #102c41;
+  --ats-muted: #405c6e;
+  --ats-surface: #fff;
+  --ats-field: #f4f8fa;
+  --ats-line: #95a8b6;
+  --ats-accent: #245779;
+  --ats-selected: #214c6a;
+  --ats-selected-ink: #fff;
+}
+html[data-theme="dark"] :is(.ats-masthead,#ats-settings) {
+  --ats-ink: #ecf4f8;
+  --ats-muted: #b4c8d5;
+  --ats-surface: #182a38;
+  --ats-field: #213848;
+  --ats-line: #698496;
+  --ats-accent: #a6d7f4;
+  --ats-selected: #a6d7f4;
+  --ats-selected-ink: #122e42;
+}
+html body:not(.desk-open) header.ats-masthead {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: nowrap !important; gap: clamp(.4rem,2vw,1.5rem) !important;
+  box-sizing: border-box; min-width: 0;
+  height: auto !important; min-height: 68px !important;
+  padding: .65rem clamp(.7rem,3.5vw,3.6rem) !important;
+  background: #64b4e6 !important; color: #102c41 !important;
+  border: none !important; border-bottom: 3px solid !important;
+  border-image: linear-gradient(to right,#f79423 0 33.333%,#fff 33.333% 66.666%,#168121 66.666%) 1 !important;
+}
+html[data-theme="dark"] body:not(.desk-open) header.ats-masthead { background: #1b3243 !important; color: #ecf4f8 !important; }
+html body .ats-masthead > .ats-masthead-brand {
+  display: inline-flex; align-items: center; gap: clamp(.45rem,1vw,.8rem); min-width: 0;
+  background: transparent !important; color: inherit !important; border: 0 !important;
+  text-decoration: none; white-space: nowrap; padding: 0 !important; margin: 0;
+  font: 700 clamp(.95rem,2vw,1.3rem)/1.1 var(--sim-ui-font) !important; letter-spacing: .025em;
+}
+.ats-masthead-brand img { width: clamp(30px,4vw,42px); height: auto; flex: none; display:block; }
+html body .ats-masthead .ats-masthead-actions {
+  display: flex; flex: 0 0 auto; align-items: center; flex-wrap: nowrap;
+  gap: .4rem; margin: 0 0 0 auto; padding: 0; width: auto; background: transparent; border: 0;
+}
+html body .ats-masthead .ats-masthead-actions > :is(.ats-guide-link,.ats-settings-trigger) {
+  box-sizing: border-box; min-width: 44px; min-height: 44px !important; height: auto;
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+  width: auto; margin: 0 !important; padding: .5rem .75rem !important;
+  background: transparent !important; color: inherit !important; border: 1px solid transparent !important;
+  border-radius: .5rem; box-shadow: none; text-shadow: none;
+  font: 600 .875rem/1.2 var(--sim-ui-font) !important; letter-spacing: 0; text-decoration: none; text-transform: none;
+}
+html body .ats-masthead .ats-masthead-actions > .ats-settings-trigger { border-color: currentColor !important; }
+html body .ats-masthead .ats-masthead-actions > :is(a,button):hover { background: rgb(13 42 62 / 12%) !important; }
+html[data-theme="dark"] body .ats-masthead .ats-masthead-actions > :is(a,button):hover { background: #2b495c !important; }
+html body .ats-masthead :is(a,button):focus-visible { outline: 3px solid currentColor !important; outline-offset: 2px; }
+.ats-masthead [data-ats-desk-tools][hidden] { display: none !important; }
+.ats-help-dock { display: contents; }
+.ats-help-dock > #suite-tour-open, .ats-help-dock .suite-guide-chat__launcher { display: none !important; }
+.ats-help-dock .suite-guide-chat:not(:has(.suite-guide-chat__panel:not([hidden]))) { display: none; }
+body:has(#console.active) header.ats-masthead.app-header,
+body:has(#tConsole.active) header.ats-masthead.tactical-app-header { display: none !important; }
+
+.suite-footer .ats-footer-credit { display: grid; gap: .2rem; letter-spacing: normal; font: 400 .75rem/1.4 var(--sim-ui-font); }
+.suite-footer .ats-footer-credit strong { color: inherit; font: 600 .875rem/1.3 var(--sim-ui-font); }
+.suite-footer .suite-install:not([hidden]) {
+  display: inline-flex; align-items: center; flex: none; min-height: 44px; padding: .45rem .85rem;
+  color: var(--tab-text); background: var(--tab-surface); border: 1px solid var(--tab-edge); border-radius: .5rem;
+  font: 600 .875rem/1.2 var(--sim-ui-font);
+}
+.suite-footer .suite-install:not([hidden]):hover { background: var(--tab-hover); }
+.suite-footer:has(.suite-install) { flex-wrap: wrap; }
+
+html body dialog#ats-settings {
+  position: fixed; inset: .75rem .75rem auto auto;
+  box-sizing: border-box; width: min(24rem,calc(100vw - 1.5rem)); max-width: none;
+  max-height: calc(100dvh - 1.5rem); height: auto; margin: 0; padding: 0;
+  color: var(--ats-ink); background: var(--ats-surface); border: 1px solid var(--ats-line); border-radius: 1rem;
+  box-shadow: 0 14px 52px rgb(5 24 40 / 24%); overflow: auto; overscroll-behavior: contain;
+  text-align: left; font: 400 1rem/1.5 var(--sim-ui-font); text-transform: none; letter-spacing: 0;
+}
+#ats-settings:not([open]) { display: none !important; }
+#ats-settings[open] { display: block; }
+#ats-settings::backdrop { background: rgb(8 23 35 / 36%); }
+#ats-settings .ats-settings-heading {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  position: sticky; top: 0; z-index: 1; padding: .65rem 1.15rem;
+  background: var(--ats-surface); border-bottom: 1px solid var(--ats-line);
+}
+#ats-settings h2 { color: var(--ats-ink); margin: 0; font: 650 1.35rem/1.25 var(--sim-ui-font); letter-spacing: -.02em; text-transform: none; }
+#ats-settings .ats-settings-body { display: grid; gap: 1rem; padding: 1rem 1.15rem 1.25rem; }
+#ats-settings fieldset { display: block; min-width: 0; margin: 0; padding: 0; border: 0; background: transparent; }
+#ats-settings legend { float: none; color: var(--ats-ink); margin: 0; padding: 0 0 .45rem; font: 650 1.03rem/1.4 var(--sim-ui-font); text-transform: none; }
+#ats-settings label, #ats-settings output { color: var(--ats-ink); margin: 0; font: 500 .9rem/1.5 var(--sim-ui-font); text-transform: none; }
+#ats-settings #ats-pilot-percent { color: var(--ats-muted); font-variant-numeric: tabular-nums; }
+#ats-settings :is(button,select,a) {
+  display: inline-flex; align-items: center; justify-content: center; width: auto; height: auto; min-height: 44px;
+  max-width: 100%; padding: .42rem .75rem; margin: 0; box-sizing: border-box;
+  color: var(--ats-ink); background: var(--ats-field); border: 1px solid var(--ats-line); border-radius: .5rem;
+  text-decoration: none; text-transform: none; text-shadow: none; letter-spacing: normal; font: 550 .91rem/1.35 var(--sim-ui-font);
+}
+#ats-settings .ats-settings-close { width: 44px; height: 44px; padding: 0; font-size: 1.55rem; }
+#ats-settings :is(button,a):hover { border-color: var(--ats-accent); }
+#ats-settings :is(a,button,input,select,summary):focus-visible, #ats-settings .ats-theme-options input:focus-visible + span { outline: 3px solid var(--ats-accent); outline-offset: 2px; }
+#ats-settings .ats-theme-options { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .2rem; padding: .2rem; border-radius: .6rem; background: var(--ats-field); border: 1px solid var(--ats-line); }
+#ats-settings .ats-theme-options label { position: relative; display: block; cursor: pointer; }
+#ats-settings .ats-theme-options input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+#ats-settings .ats-theme-options span { display: grid; place-items: center; min-height: 44px; color: var(--ats-ink); border-radius: .4rem; }
+#ats-settings .ats-theme-options input:checked + span { color: var(--ats-selected-ink); background: var(--ats-selected); font-weight: 650; }
+#ats-settings #ats-microphone { display: block; width: 100%; margin-top: .3rem; }
+#ats-settings #ats-mic-status { margin: .3rem 0; color: var(--ats-muted); font: 400 .78rem/1.45 var(--sim-ui-font); }
+#ats-settings .ats-volume-label { display: flex; align-items: baseline; justify-content: space-between; margin-top: .8rem; }
+#ats-settings #ats-pilot-volume { display: block; width: 100%; height: 36px; min-height: 0; margin: 0; padding: 0; appearance: auto; accent-color: var(--ats-accent); }
+#ats-settings #ats-sign-in-status { margin: 0; color: var(--ats-muted); font: 400 .9rem/1.5 var(--sim-ui-font); }
+#ats-settings #ats-screen-actions, #ats-settings .ats-help-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+#ats-settings [hidden] { display: none !important; }
+@media (max-width: 520px) {
+  .ats-masthead-actions .ats-settings-trigger:has(svg) span { display: none; }
+  html body .ats-masthead .ats-masthead-actions > :is(.ats-guide-link,.ats-settings-trigger) { padding: .4rem !important; }
+}
+@media (max-width: 330px) { .ats-masthead-actions .ats-guide-link:has(svg) span { display: none; } }
+@media (forced-colors: active) { #ats-settings .ats-theme-options input:checked + span { outline: 2px solid Highlight; } }

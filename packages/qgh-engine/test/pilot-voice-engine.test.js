@@ -199,6 +199,20 @@ test('cancel drops delayed synthesis and silences audio without completion callb
   assert.deepEqual(events, ['start']);
 });
 
+test('pilot replies follow the volume setting including muted readbacks', async () => {
+  const runtime = loadRuntime();
+  const worker = await ready(runtime);
+  for (const volume of [0.5, 0]) {
+    runtime.root.ATSSuiteSettings = { getAudio: () => ({ pilotVolume: volume }) };
+    runtime.api.speak({ text: 'Raven, steady.' });
+    const token = worker.messages.at(-1).token;
+    worker.emit({ type: 'audio', token, samples: new Float32Array(300).fill(1), sampleRate: 24000 });
+    const playback = runtime.state.audio.at(-1);
+    assert.equal(playback.buffer.samples.at(-1), volume);
+    playback.onended();
+  }
+});
+
 test('output route has a bounded silent lead without discarding the first spoken sample', async () => {
   const runtime = loadRuntime();
   const worker = await ready(runtime);

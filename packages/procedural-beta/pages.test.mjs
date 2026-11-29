@@ -36,14 +36,23 @@ test('Pages package: guide links, assets, unique IDs and safe offline room route
     }
     assert.doesNotMatch(document.body.textContent,/\bBETA\b|UNDER DEVELOPMENT|USER TRIALS|ATC TRAINING SUITE|Reds QGH Simulator/i,`${page}: no stale visible branding or release stage`);
     assert.ok(!html.includes('offline-setup'), `private handbook link in ${page}`);
-    if(!redirects.has(page))assert.ok(html.includes('suite-guide-chat.js'),`missing Saarthi in ${page}`);
+    if (!redirects.has(page)) {
+      assert.ok(html.includes('suite-guide-chat.js'), `missing Saarthi in ${page}`);
+      const header = document.querySelector('header.ats-masthead');
+      assert.ok(header?.querySelector('a.ats-masthead-brand img[alt=""]'), `${page}: brand returns home`);
+      const actions = header.querySelector('.ats-masthead-actions');
+      assert.equal(actions.children.length, 2, `${page}: two primary navigation actions`);
+      assert.ok(actions.querySelector('a.ats-guide-link[href*="training-centre.html"]'), page);
+      assert.ok(actions.querySelector('button[data-ats-settings-open][aria-haspopup="dialog"]'), page);
+      assert.ok(header.querySelector('[data-ats-help-dock]'), `${page}: contextual help remains available`);
+    }
     assert.ok(!html.includes('entry-theme.css'),`deferred theme included in ${page}`);
     if(['qgh.html','single.html','tactical.html'].includes(page))assert.ok(!html.includes('guided-familiarisation.js'),`${page}: legacy tour must not compete with the shared suite tour`);
     if(['single.html','tactical.html'].includes(page))assert.ok(html.includes('suite-tour.js'),`${page}: shared tour is available`);
     const install = document.querySelector('#installWebApp');
     assert.equal(Boolean(install), page === 'index.html', `${page}: install belongs on suite home`);
     if (install) {
-      assert.ok(install.closest('.suite-header'));
+      assert.ok(install.closest('.suite-footer'), 'install stays beside the creator credit on Home');
       assert.equal(install.textContent, 'Install web app');
       assert.ok(document.querySelector('#pwaInstallSheet'));
       assert.match(html, /src="web-distribution\.js\?/);
@@ -128,6 +137,10 @@ test('Pages package: guide links, assets, unique IDs and safe offline room route
   assert.ok(sw.shellCacheKey(new Request(new URL('procedural-beta/procedural.html?position=student&connection=online',base))));
   assert.equal(sw.shellCacheKey(new Request(new URL('procedural-beta/procedural.html?untrusted=1',base))),null);
   assert.equal(sw.shellCacheKey(new Request('https://example.supabase.co/rest/v1/rpc/atc_session')),null);
+  for (const file of ['account.html', 'desk-header.css', 'desk-header.js']) {
+    const publicUrl = new URL(file, base);
+    assert.equal(sw.shellCacheKey(new Request(publicUrl))?.url, publicUrl.href, file);
+  }
   assert.equal(sw.shellCacheKey(new Request(new URL('flow-theme.css?release='+release,base))).url,new URL('flow-theme.css',base).href);
   assert.equal(sw.shellCacheKey(new Request(new URL('flow-theme.css?release=untrusted',base))),null);
   for(const file of ['service-worker.js','instructor-led/service-worker.js']) {

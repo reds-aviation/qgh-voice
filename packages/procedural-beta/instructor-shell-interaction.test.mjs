@@ -390,3 +390,44 @@ test('both instructor reviews provide an ATS suite Home destination only within 
    review.hidden=true;assert.equal(link.closest('[hidden]')===review,true);
  }
 });
+test('live desk preserves original lifecycle buttons, clock, role protections and instrument settings', () => {
+  const load = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+  // Each adapter has installed its console before the shared header mounts.
+  const header = load('../site-landing/desk-header.js');
+  for (const fixture of [
+    {page: './static/procedural.html', root: 'desk', bar: '.exercisebar', run: 'resume', end: 'terminate-quick', clock: 'clock', tools: 'workspace-options-toggle'},
+    {page: '../atc-suite/instructor.html', root: 'activeWorkspace', bar: '.workspace-head', run: 'startExercise', end: 'terminateExercise', clock: 'instructorClock', tools: 'clockSettings'},
+    {page: '../atc-suite/student.html', root: 'studentWorkspace', bar: '.student-head', clock: 'studentClock', tools: 'reconnectStudent'}
+  ]) {
+    const h = domHarness(load(fixture.page));
+    h.context.Event = h.Event;
+    h.context.MutationObserver = class { observe() {} };
+    Object.defineProperty(h.document, 'baseURI', {value: 'https://example.test/procedural-beta/'});
+    const get = id => h.document.getElementById(id);
+    const root = get(fixture.root);
+    root.dataset.atsLayout = fixture.root === 'studentWorkspace' ? 'student' : 'instructor';
+    if (fixture.root === 'desk') {
+      get('clock-controls').append(get('terminate-quick'));
+    } else if (fixture.root === 'activeWorkspace') {
+      root.querySelector('.workspace-head').append(get('instructorRunActions'));
+    }
+    const end = fixture.end && get(fixture.end);
+    let ended = false;
+    end?.addEventListener('click', () => { ended = true; });
+    vm.runInContext(header, h.context);
+    const bar = root.querySelector(fixture.bar).querySelector('.ats-desk-header');
+    assert.ok(bar.querySelector('[data-ats-settings-open]'));
+    assert.ok(bar.querySelector('.desk-help'));
+    assert.ok(bar.querySelector('.desk-timer').firstElementChild === get(fixture.clock), 'clock ID resolves to the timer');
+    assert.ok(get(fixture.tools).closest('[data-ats-desk-tools]'));
+    if (end) {
+      assert.ok(bar.querySelector('.desk-end-group > button') === end, 'end action retains its ID and handler');
+      assert.ok(bar.querySelector('.desk-run-actions').contains(get(fixture.run)));
+      end.click();
+      assert.equal(ended, true);
+    } else {
+      assert.ok(!bar.querySelector('.desk-run-actions,.desk-end'));
+      assert.equal(get('studentClock').closest('[hidden]')?.id, 'studentWorkspace');
+    }
+  }
+});

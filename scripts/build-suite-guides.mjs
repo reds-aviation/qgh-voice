@@ -127,6 +127,7 @@ export async function buildSuiteGuides(outputRoot, sourceRoot, version) {
   const sources={};
   for(const [page,path] of Object.entries(paths))sources[page]=await readFile(resolve(sourceRoot,path),'utf8');
   sources['training-centre'] = populateGuide(sources['training-centre'], version);
+  sources.settings = await readFile(resolve(sourceRoot, 'packages/site-landing/suite-appearance.js'), 'utf8');
   const workspaceShell=await readFile(resolve(sourceRoot,'packages/procedural-beta/static/workspace-shell.js'),'utf8');
   for(const page of ['procedural','instructor','student'])sources[page]+=workspaceShell;
   const plotting=await readFile(resolve(sourceRoot,'packages/procedural-beta/static/student-plotting.js'),'utf8');

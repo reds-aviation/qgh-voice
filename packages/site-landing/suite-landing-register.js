@@ -31,7 +31,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
         approved = true; button.disabled = true; button.textContent = 'Updating…';
         registration.waiting.postMessage({type:'SKIP_WAITING'});
       });
-      (document.querySelector('.topbar nav, .suite-header-left, .site-header .header-links') || document.body).append(button);
+      (document.querySelector('.suite-footer, .ats-masthead-actions, .topbar nav, .suite-header-left, .site-header .header-links') || document.body).append(button);
     }
     button.hidden = active();
   };

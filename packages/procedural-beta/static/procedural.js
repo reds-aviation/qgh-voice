@@ -704,18 +704,20 @@ function renderClockControls() {
     if (sessionRun.textContent !== runLabel) sessionRun.textContent = runLabel;
     $('pause').disabled = unavailable || busy || ended || !running;
     $('step').disabled = unavailable || busy || ended || running || startupBlocked;
+    $('step').hidden = !instructor;
     for (const id of ['terminate', 'terminate-quick']) {
         $(id).disabled = !instructor || unavailable || busy || ended;
         $(id).setAttribute('aria-pressed', String(ended || $('terminate-confirm').open));
         $(id).classList.toggle('is-terminated', ended);
-        $(id).textContent = ended ? '■ Exercise terminated' : '■ Terminate exercise';
+        $(id).textContent = id === 'terminate-quick' ? (ended ? 'Exercise ended' : 'End exercise') :
+            (ended ? '■ Exercise terminated' : '■ Terminate exercise');
     }
     for (const id of ['reopen-exercise', 'review-reopen']) {
         $(id).hidden = !instructor || !ended;
         $(id).disabled = unavailable || busy;
     }
-    text('resume', pendingClock === 'resume' ? 'Starting…' : '▶ Run');
-    text('pause', pendingClock === 'pause' ? 'Pausing…' : 'Ⅱ Pause');
+    text('resume', pendingClock === 'resume' ? 'Starting…' : (view?.elapsed > 0 ? 'Resume' : 'Run'));
+    text('pause', pendingClock === 'pause' ? 'Pausing…' : 'Pause');
     $('clock-controls').setAttribute('aria-busy', String(!!pendingClock));
     const blocked = !running && waiting > 0 && instructor;
     $('exercise-notice').hidden = !ended && !blocked;
@@ -1147,6 +1149,7 @@ function speak(caption, duration = 6) {
     const utterance = new SpeechSynthesisUtterance(caption);
     utterance.voice = voice;
     utterance.lang = voice.lang;
+    utterance.volume = window.ATSSuiteSettings?.getAudio()?.pilotVolume ?? 1;
     utterance.rate = Math.min(1.5, Math.max(.85, caption.split(/\s+/).length / (duration * 2.6)));
     utterance.onerror = () => text('audio-status', 'Audio unavailable; pilot captions and D/F continue.');
     window.speechSynthesis.speak(utterance);

@@ -934,7 +934,10 @@ test('Change QGH type follows the mode picker link after confirmation in hosted 
       const { workspace, sandbox } = createHarness();
       const doc = sandbox.document;
       const home = add(doc, doc.body, 'a', { attributes: { href: './' } });
-      const picker = add(doc, doc.body, 'a', { id: 'qghTypeSelection', attributes: { href: destination } });
+      const menu = destination === 'qgh.html' ? add(doc, doc.body, 'div', {
+        hidden: true, attributes: {'data-ats-desk-tools': 'true'}
+      }) : doc.body;
+      const picker = add(doc, menu, 'a', { id: 'qghTypeSelection', attributes: { href: destination } });
       assert.match(workspace.dispatchTranscript('change qgh type').message, /CONFIRM/);
       assert.equal(picker.clickCount, 0);
       assert.equal(workspace.dispatchTranscript('confirm voice command').ok, true);

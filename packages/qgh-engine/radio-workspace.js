@@ -273,6 +273,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       active.utterance = utterance;
       utterance.voice = voice;
       utterance.lang = voice.lang;
+      utterance.volume = root.ATSSuiteSettings?.getAudio()?.pilotVolume ?? 1;
       // Device voices approximate the selected WPM against their normal 150 WPM
       // baseline; the bundled pack uses exact clip-duration correction. This affects audio only, never flight/D-F.
       // This affects headphone readbacks only, never simulation or muted DF timing.

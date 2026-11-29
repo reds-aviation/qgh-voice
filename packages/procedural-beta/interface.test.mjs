@@ -166,7 +166,7 @@ test('review Home guidance names the suite destination and retains Restart and R
 
 test('Logout help explains the current-position discard and Cancel preservation for instructor and student flows',()=>{
   const entry=knowledge.entries.find(item=>item.id==='logout-position');
-  assert.match(entry.text,/top right/);
+  assert.match(entry.text,/Settings and choose Leave exercise/);
   assert.match(entry.text,/Log out and return to ATS suite Home\? Current exercise progress will be lost\./);
   assert.match(entry.text,/Cancel or Escape.*preserves the current attempt/);
   assert.match(entry.text,/Log out discards this tab.*progress and recovery/);
