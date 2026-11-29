@@ -14,8 +14,12 @@ import { IDBFactory } from 'fake-indexeddb';
 import {webcrypto} from 'node:crypto';
 import {harness} from './testing/worker-harness.mjs';
 
-test('spoken Procedural calls reach the human pilot by default and apply an opted-in heading exactly once', async () => {
-  const host = await harness(), instructor = host.port(), controller = host.port();
+test('spoken Procedural calls reach the human pilot by default and apply an opted-in heading exactly once', async t => {
+  // Hold the aircraft at the readback instant while the report and checkpoint are compared.
+  const start = Date.UTC(2026, 0, 1);
+  t.mock.timers.enable({apis: ['Date'], now: start});
+  const host = await harness(new Map(), {performanceClock: {now: () => Date.now() - start}});
+  const instructor = host.port(), controller = host.port();
   const i = (await instructor.request('session',{role:'instructor'})).body;
   const pin = (await instructor.request('room',undefined,i)).body.pin;
   const s = (await controller.request('session',{role:'student',name:'Controller',pin})).body;
@@ -62,6 +66,7 @@ test('spoken Procedural calls reach the human pilot by default and apply an opte
     ['101 report range','range-report',/^101, range ([\d.]+) nautical miles from ARP\.$/],
     ['101 transmit for direction finding','df-transmission',/^101, roger\.$/]
   ]) {
+    t.mock.timers.tick(1000);
     const request = await voice(utterance, 'p2');
     request.payload.candidateIntent = intent;
     const result = await transmit(request);
@@ -71,6 +76,7 @@ test('spoken Procedural calls reach the human pilot by default and apply an opte
     assert.match(result.body.voiceOutcome,expected);
     const current = sampled.aircraft.find(a=>a.id===target.id);
     const value = Number(result.body.voiceOutcome.match(expected)[1]);
+    if (intent === 'heading-report') assert.notEqual(current.headingDeg, target.headingDeg, 'aircraft has turned before the report');
     if(intent==='range-report') assert.equal(value,Number(Math.hypot(current.xNm-sampled.environment.stationXNm,current.yNm-sampled.environment.stationYNm).toFixed(1)));
     if(intent==='heading-report') assert.equal(value,Math.round(current.headingDeg)%360);
     assert.equal(state.calls.at(-1).status,'handled');
