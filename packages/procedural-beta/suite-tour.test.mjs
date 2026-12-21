@@ -31,7 +31,7 @@ test('Training Centre tour stays hidden while publication is pending and never s
   assert.equal(h.document.querySelector('iframe'),null,'tour highlights controls without loading YouTube');
 });
 test('instructor entry offers three manual header steps without admission or navigation',()=>{
-  const h=domHarness('<html><body><header><nav class="suite-header-left"></nav></header><select id="exerciseConnection"></select><a id="openInstructorSetup" href="instructor.html">Instructor setup</a><form id="entryJoinForm"><input id="entryJoinPin"></form></body></html>','/qgh-voice/instructor-led/index.html');
+  const h=domHarness('<html><body><header><nav class="suite-header-left"></nav></header><p id="connectionHelp">Use two windows on this PC.</p><a id="openInstructorSetup" href="instructor.html">Instructor setup</a><form id="entryJoinForm"><input id="entryJoinPin"></form></body></html>','/qgh-voice/instructor-led/index.html');
   h.context.HTMLElement.prototype.getClientRects=function(){return this.hidden?[]:[{}];};
   h.context.requestAnimationFrame=fn=>fn();h.context.innerHeight=844;
   vm.runInContext(readFileSync(new URL('./static/guide-knowledge.js',import.meta.url),'utf8'),h.context);
@@ -40,7 +40,7 @@ test('instructor entry offers three manual header steps without admission or nav
   assert.equal(button.parentElement.className,'suite-header-left');
   assert.equal(panel.hidden,true,'entry tour opens only on request');
   button.click();
-  for(const [index,id] of ['exerciseConnection','openInstructorSetup','entryJoinForm'].entries()){
+  for(const [index,id] of ['connectionHelp','openInstructorSetup','entryJoinForm'].entries()){
     assert.equal(h.document.querySelector('.suite-tour-target').id,id);
     assert.match(panel.textContent,new RegExp(`${index+1} / 3`));
     panel.querySelectorAll('button')[1].click();

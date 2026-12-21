@@ -50,7 +50,7 @@ const make = (tag, content, className) => {
 const key = 'qgh-procedural-browser-session-v1';
 const controllerInvitation = new URLSearchParams(location.search).get('position') === 'student';
 function focusControllerEntry() {
-    const target = matchMedia('(max-width: 700px)').matches ? $('controller-entry-title') : $('student-name');
+    const target = window.matchMedia('(max-width: 700px)').matches ? $('controller-entry-title') : $('student-name');
     (target || $('student-name')).focus();
 }
 if (controllerInvitation) {
@@ -62,13 +62,12 @@ if (controllerInvitation) {
     title.tabIndex = -1;
     card.querySelector('h2').replaceWith(title);
     title.after($('return-desk'));
-    const settings = make('details', undefined, 'invite-connection');
-    const connectionLabel = make('summary');
-    const showConnection = () => { connectionLabel.textContent = $('session-mode').value === 'online' ? 'Connection · Online room' : 'Connection · This device'; };
-    settings.append(connectionLabel, entry.querySelector('.session-connection'));
-    card.append(settings);
-    $('session-mode').addEventListener('change', showConnection);
-    showConnection();
+    card.append($('connection-help'));
+    const pin = new URLSearchParams(location.hash.slice(1)).get('pin');
+    if (/^\d{6}$/.test(pin)) {
+        $('student-pin').value = pin;
+        window.history?.replaceState(null, '', location.pathname + location.search);
+    }
 }
 let stage = 'entry';
 let room = null;
@@ -125,31 +124,11 @@ $('auto-voice-headings').addEventListener('change', safe(async () => {
     } finally { voiceModeBusy = false; refreshControllerVoice(); }
 }));
 const exerciseSetupArchive = createExerciseSetupArchive({view: () => view, generation: () => generation, request: (...args) => request(...args)});
-let audioParticipants = '';
-const meetingPanel = globalThis.ATCSuiteMeeting?.createPanel({ container: $('tab-session'),
-    onReadinessChange: () => { if (session) renderClockControls(); },
-    onSave: async url => {
-        if (!session?.cloud || session.role !== 'instructor') throw new Error('Open an online instructor exercise first.');
-        const auth = session, stamp = generation;
-        const result = await request('/api/procedural/meeting', { meetingUrl: url });
-        if (auth !== session || stamp !== generation) throw new Error('The session changed. Reopen Google Meet · optional exercise voice.');
-        session.meetingUrl = result.meetingUrl;
-        sessionStorage.setItem(key, JSON.stringify(session));
-        if (room) room.meetingUrl = result.meetingUrl;
-        if (view) view.meetingUrl = result.meetingUrl;
-        renderMeeting();
-        return { status: url ? result.shared ? 'Meeting link shared. Controllers receive it after pressing Ready.' : 'Meeting link saved. Sharing resumes when the exercise connection returns.' : 'Meeting link cleared.' };
-    }
-});
-meetingPanel?.addShortcut($('clock-controls').parentElement);
 const startupChecklist = globalThis.ATCSuiteMeeting?.createStartupChecklist({container:$('tab-session')});
 if (startupChecklist) $('instructor-room').after(startupChecklist.element);
 function startupOptions() {
     const admitted = (room?.students || []).filter(student => ['admitted','ready'].includes(student.status));
-    return {online:!!session?.cloud,connected:exerciseConnectionAvailable && view?.available !== false,
-        localSolo:!session?.cloud && admitted.length === 0,
-        meetingUrl:room?.meetingUrl ?? session?.meetingUrl ?? '',voiceReady:meetingPanel?.isVoiceReady?.() === true,
-        admitted:session?.cloud ? admitted.length > 0 : true,ready:admitted.every(student => student.status === 'ready')};
+    return {localSolo:admitted.length === 0, admitted:true, ready:admitted.every(student => student.status === 'ready')};
 }
 function startingTrafficPending() { return session?.role === 'instructor' && session.startingTrafficRequired === true; }
 function syncPreparationControls() {
@@ -165,21 +144,11 @@ function startupStatus() {
     if (session?.role === 'instructor' && session.startingTrafficRequired)
         return { allowed: false, reason: 'Create your starting traffic before Run. Startup steps returns to traffic setup.' };
     const options = startupOptions();
-    return globalThis.ATCSuiteMeeting?.startupReadiness?.(options) || {allowed:(!options.online || options.connected) && options.admitted && options.ready && !options.disconnected,reason:'Open Session: check the exercise connection, share the PIN, admit the controller and wait for Ready.'};
+    return globalThis.ATCSuiteMeeting?.startupReadiness?.(options) || {allowed:options.ready,reason:'Ask the admitted controller to press Ready.'};
 }
 function openStartSetup() { if (session?.startingTrafficRequired) { void safe(showTrafficSetup)(); return; } tab('session'); }
 function requireStartup() { const status = startupStatus(); if (status.allowed) return; text('start-setup-status',status.reason); openStartSetup(); throw new Error(status.reason); }
-function renderMeeting() {
-    if (session?.cloud && (!exerciseConnectionAvailable || view?.available === false)) meetingPanel?.resetVoice?.();
-    const hostMeetingUrl = room?.meetingUrl ?? session?.meetingUrl ?? '';
-    if (session?.role === 'instructor' && session.cloud && session.meetingUrl !== hostMeetingUrl) {
-        session.meetingUrl = hostMeetingUrl;
-        sessionStorage.setItem(key, JSON.stringify(session));
-    }
-    meetingPanel?.update({ online: !!session?.cloud, role: session?.role || 'student',
-        roomKey: `${generation}:${session?.cloud?.id || room?.pin || ''}:${view?.exerciseId || ''}`,
-        meetingUrl: session?.role === 'instructor' ? hostMeetingUrl : room?.status === 'ready' ? room?.meetingUrl ?? view?.meetingUrl ?? '' : '',
-        status: session?.role === 'student' && room?.status !== 'ready' ? 'After admission, press Ready to open the display. Any shared Meet link is optional.' : undefined });
+function renderStartupChecklist() {
     startupChecklist?.update(startupOptions());
     if (startupChecklist) startupChecklist.element.hidden = session?.role !== 'instructor';
 }
@@ -398,7 +367,7 @@ function setStage(next) {
         document.body.classList.remove('drawer-open');
     $('back-flow').hidden = !session || next === 'entry';
     $('return-desk').hidden = !session || next !== 'entry';
-    renderMeeting();
+    renderStartupChecklist();
     if (changed && next === 'desk') {
         globalThis.ATCSuiteWorkspace?.enter($('desk'));
         if (session?.role === 'student') $('exercise-title').focus({ preventScroll: true });
@@ -433,7 +402,7 @@ function leave() {
         URL.revokeObjectURL(mapURL);
     mapURL = '';
     room = null;
-    renderMeeting();
+    renderStartupChecklist();
     conditionAircraft = '';
     trafficSetup.close();
     $('work-panel').hidden = true;
@@ -445,7 +414,7 @@ function leave() {
     draw();
 }
 async function logoutToHome() {
-    const estimateIdentity = session?.cloud?.clientId || sessionStorage.getItem('ats-student-plot-identity');
+    const estimateIdentity = sessionStorage.getItem('ats-student-plot-identity');
     const estimateKey = view && session?.role === 'student' && estimateIdentity
         ? 'ats-simbox-student-estimates-v1:' + encodeURIComponent(`${view.exerciseId}:${estimateIdentity}:${session.name || ''}`) : '';
     ++loginGeneration;
@@ -478,12 +447,6 @@ function enter(s, startPolling = true) {
     setStage(s.role === 'instructor' ? 'desk' : 'waiting');
     $('signout').hidden = false;
     const instructor = s.role === 'instructor';
-    $('session-mode').value = s.cloud ? 'online' : 'local';
-    $('open-student').href = `procedural.html?position=student${s.cloud ? '&connection=online' : ''}`;
-    $('open-student').rel = 'noopener';
-    $('open-student').previousElementSibling.textContent = s.cloud
-        ? 'On the other device, open Procedural, choose Online room and enter this PIN. Admit the controller here, then ask them to press Ready. Keep this instructor tab open.'
-        : 'Open the controller in a new browser tab. Use an extended display: move the student tab to the second monitor, then select full screen.';
     document.querySelectorAll('[data-tab="layers"]').forEach(el => { el.textContent = instructor ? 'Declutter' : 'Chart layers'; });
     text('layer-heading-title', instructor ? 'Show what you need.' : 'Instructor-set chart layers');
     text('edge-pin', instructor ? '······' : '');
@@ -525,8 +488,7 @@ async function openSession(role, resumeRoom = false) {
     pendingClock = '';
     document.querySelectorAll('#entry button').forEach(b => b.disabled = true);
     try {
-        const connection = $('session-mode').value;
-        const payload = role === 'instructor' ? { role, resumeRoom, connection } : { role, connection, pin: $('student-pin').value.trim(), name: $('student-name').value.trim() };
+        const payload = role === 'instructor' ? { role, resumeRoom } : { role, pin: $('student-pin').value.trim(), name: $('student-name').value.trim() };
         const s = await request('/api/procedural/session', payload);
         if (stamp === generation) {
             if (role === 'instructor' && !resumeRoom) s.startingTrafficRequired = true;
@@ -592,7 +554,7 @@ async function refreshState(stamp) {
     room = nextRoom;
     exerciseConnectionAvailable = true;
     renderRoom();
-    renderMeeting();
+    renderStartupChecklist();
     if (session.role === 'student' && room?.status !== 'ready') {
         view = null;
         clearAudio();
@@ -605,7 +567,7 @@ async function refreshState(stamp) {
         return;
     view = next;
     exerciseConnectionAvailable = next.available !== false;
-    renderMeeting();
+    renderStartupChecklist();
     receivedAt = performance.now();
     text('connection', next.available ? 'LIVE CONNECTION' : 'HOST UNAVAILABLE');
     $('scope-wrap').classList.toggle('stale', !next.available);
@@ -623,7 +585,6 @@ async function poll(stamp) {
         if (stamp === generation) {
             exerciseConnectionAvailable = false;
             refreshControllerVoice();
-            meetingPanel?.resetVoice?.();
             text('connection', 'RECONNECTING');
             $('scope-wrap').classList.add('stale');
             clearAudio();
@@ -655,15 +616,14 @@ function renderRoom() {
         return;
     if (session.role === 'instructor') {
         const students = room.students || [];
-        const participants = JSON.stringify(students.filter(student => ['admitted','ready'].includes(student.status)).map(student => [student.id,student.status]));
-        if (participants !== audioParticipants) { audioParticipants = participants; meetingPanel?.resetVoice?.(); }
         const waiting = students.filter((s) => s.status === 'waiting').length;
         const ready = students.filter(s => s.status === 'ready').length;
-        const nextStep = waiting ? `${waiting} waiting for admission` : ready ? `${ready} controller ready` : students.some(s => s.status === 'admitted') ? 'Waiting for controller Ready' : session.cloud ? 'Share the PIN and admit your controller' : 'Run now or share the PIN to train with a controller';
-        const progress = `${session.cloud ? 'Online room' : 'This device'} · ${nextStep}`;
+        const nextStep = waiting ? `${waiting} waiting for admission` : ready ? `${ready} controller ready` : students.some(s => s.status === 'admitted') ? 'Waiting for controller Ready' : 'Run now or share the PIN to train with a controller';
+        const progress = `This device · ${nextStep}`;
         if ($('session-link-status').textContent !== progress) text('session-link-status', progress);
         $('room-students').hidden = !students.length;
         text('session-pin', room.pin);
+        $('open-student').href = 'procedural.html?position=student' + (/^\d{6}$/.test(room.pin) ? '#pin=' + room.pin : '');
         text('edge-pin', `${room.pin}${waiting ? ` · ${waiting} waiting` : ''}`);
         changeList('room-students', students, () => students.length ? students.map((s) => {
             const item = record(s.name, s.status.toUpperCase());
@@ -676,9 +636,8 @@ function renderRoom() {
     }
     else {
         text('join-title', room.status === 'admitted' ? 'You are admitted' : room.status === 'rejected' ? 'This join request has ended' : 'Waiting for the instructor');
-        text('session-link-status', `${session.cloud ? 'Online room' : 'This device'} · ${room.status || 'connecting'}`);
-        text('join-status', room.status === 'admitted' ? session.cloud ? 'Press Ready to open your display. Google Meet is optional: speak in the same room or use another voice connection. If you use the shared Meet link, join and check audio together.' : 'Press Ready to open your controller scope.' : room.status === 'rejected' ? 'Return to entry and request the current session PIN.' : 'Your request has been sent. The instructor will admit you.');
-        text('student-ready',session.cloud ? 'Ready — open my display' : 'Ready — open my scope');
+        text('session-link-status', `This device · ${room.status || 'connecting'}`);
+        text('join-status', room.status === 'admitted' ? 'Press Ready to open your controller scope.' : room.status === 'rejected' ? 'Return to entry and request the current session PIN.' : 'Your request has been sent. The instructor will admit you.');
         const newlyAdmitted = $('student-ready').hidden && room.status === 'admitted';
         $('student-ready').hidden = room.status !== 'admitted';
         if (newlyAdmitted && stage === 'waiting') $('student-ready').focus();
@@ -691,7 +650,7 @@ function renderClockControls() {
     const instructor = session?.role === 'instructor', ended = !!view?.terminated, running = !!view?.running;
     const waiting = room?.students?.filter((s) => s.status === 'admitted').length || 0;
     const unavailable = !view?.available, busy = commandBusy;
-    const startup = startupStatus(), startupBlocked = instructor && (!!session?.cloud || session?.startingTrafficRequired) && !startup.allowed;
+    const startup = startupStatus(), startupBlocked = startingTrafficPending();
     text('start-setup-status', startup.allowed ? `Select Run to ${view?.elapsed > 0 ? 'continue' : 'begin'} aircraft movement.` : startup.reason);
     $('start-setup-status').hidden = !instructor || running || ended;
     $('open-start-setup').hidden = !instructor || running || ended;
@@ -747,7 +706,7 @@ async function startExercise() {
     await command('clock', { action: 'resume' });
     globalThis.ATCSuiteWorkspace?.enter($('desk'));
 }
-async function advanceMinute() { if (session?.cloud || session?.startingTrafficRequired) requireStartup(); if (view?.elapsed === 0) await exerciseSetupArchive.capture(); await command('clock', {action:'step',seconds:60}); }
+async function advanceMinute() { if (startingTrafficPending()) requireStartup(); if (view?.elapsed === 0) await exerciseSetupArchive.capture(); await command('clock', {action:'step',seconds:60}); }
 async function showTrafficSetup(step = 'traffic') {
     if (session?.role !== 'instructor')
         return;
@@ -1215,7 +1174,7 @@ const studentPlotting = createStudentPlotting({ canvas, screenToPoint: position,
         if (!view || session?.role !== 'student') return '';
         let id = sessionStorage.getItem('ats-student-plot-identity');
         if (!id) { id=crypto.randomUUID(); sessionStorage.setItem('ats-student-plot-identity', id); }
-        return `${view.exerciseId}:${session.cloud?.clientId || id}:${session.name || ''}`;
+        return `${view.exerciseId}:${id}:${session.name || ''}`;
     }
 });
 studentPlotting.mount(studentPlotPanel); studentPlotting.setEnabled(false);
@@ -2396,6 +2355,15 @@ $('waiting-leave').onclick = leave;
 $('student-ready').onclick = safe(() => roomAction('ready'));
 $('reset-room').onclick = safe(async () => { if (confirm('Create a new PIN and close current student admissions?'))
     await roomAction('reset'); });
+let lastControllerOpen = -Infinity;
+$('open-student').addEventListener('click', event => {
+    event.preventDefault();
+    const now = performance.now();
+    if (session?.role !== 'instructor' || now - lastControllerOpen < 750) return;
+    lastControllerOpen = now;
+    // A noopener window can return null on success. Never retry via the link.
+    window.open($('open-student').href, '_blank', 'popup,noopener,width=1280,height=800');
+});
 $('copy-pin').onclick = safe(async () => { await navigator.clipboard.writeText(String(room?.pin || '')); message('Session PIN copied.'); });
 for (const id of ['terminate', 'terminate-quick']) $(id).onclick = () => {
     if (session?.role !== 'instructor' || view?.terminated || commandBusy) return;
@@ -2535,7 +2503,7 @@ try {
     const saved = sessionStorage.getItem(key);
     if (saved) {
         const s = JSON.parse(saved);
-        if (controllerInvitation && s.role !== 'student') {
+        if (s.cloud || (s.connection && s.connection !== 'local') || (controllerInvitation && s.role !== 'student')) {
             sessionStorage.removeItem(key);
             sessionStorage.removeItem('reds-procedural-drafts');
             sessionStorage.removeItem('reds-procedural-draft-exercise');

@@ -1109,6 +1109,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     window.QGHTacticalReview.draw({
       canvas: $('tTacticalPlot'),
       cfg: state.exercise.cfg,
+      procedure: state.exercise.procedure,
       aircraft: state.exercise.aircraft.map(aircraft => ({ ...aircraft, formationRole: formationRole(aircraft) })),
       maxRange: state.reviewMaxRange,
       count: visibleCount,
@@ -1294,8 +1295,9 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     stopClock();
     clearReplay();
     logCommand(null, 'TERMINATED', 'Tactical exercise terminated by controller.');
-    prepareReview();
+    // Measure the visible chart before drawing, including on the first mobile review.
     showScreen('tAnalysis');
+    prepareReview();
     window.QGHProcedureWorkspace?.renderReview();
     scrollToScreenTop();
     showToast('FLIGHT PATH REVIEW READY');

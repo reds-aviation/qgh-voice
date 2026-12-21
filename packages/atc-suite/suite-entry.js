@@ -10,34 +10,34 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
 
 (function () {
   'use strict';
-  const connection = document.getElementById('exerciseConnection');
   const instructor = document.getElementById('openInstructorSetup');
   const form = document.getElementById('entryJoinForm');
   const pin = document.getElementById('entryJoinPin');
-  if (!connection || !instructor || !form || !pin) return;
-  try {
+  if (!instructor || !form || !pin) return;
+  // The fragment prefills the controller window without sending a PIN to the
+  // server or changing the cache key for the offline entry page.
+  function prefillPin() {
+    const fragment = new URLSearchParams((location.hash || '').slice(1));
     const params = new URLSearchParams(location.search);
-    const mode = params.get('connection');
-    if (mode === 'local' || mode === 'online') connection.value = mode;
-    if (/^\d{6}$/.test(params.get('pin') || '')) pin.value = params.get('pin');
-  } catch (_) { /* Manual connection and PIN entry remain available. */ }
+    const value = fragment.get('pin') ?? params.get('pin');
+    if (!/^\d{6}$/.test(value || '')) return;
+    pin.value = value;
+    document.getElementById('controllerposition')?.scrollIntoView?.({block: 'nearest'});
+  }
+  prefillPin();
+  globalThis.addEventListener?.('hashchange', prefillPin);
 
   const urlFor = (page, requestPin = '') => {
     const url = new URL(page, location.href);
-    url.searchParams.set('connection', connection.value === 'online' ? 'online' : 'local');
+    url.searchParams.set('connection', 'local');
     if (requestPin) { url.searchParams.set('pin', requestPin); url.searchParams.set('join', '1'); }
     return url.href;
   };
-  const refreshLinks = () => {
-    instructor.href = urlFor('instructor.html');
-  };
-  connection.addEventListener('change', refreshLinks);
-  for (const event of ['click', 'auxclick', 'contextmenu']) instructor.addEventListener(event, refreshLinks);
+  instructor.href = urlFor('instructor.html');
   pin.addEventListener('input', () => { pin.value = pin.value.replace(/\D/g, '').slice(0, 6); });
   form.addEventListener('submit', event => {
     event.preventDefault();
     if (!form.reportValidity()) return;
     location.assign(urlFor('student.html', pin.value));
   });
-  refreshLinks();
 })();

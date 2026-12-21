@@ -22,13 +22,13 @@ body.entry-page>.shell{width:min(1120px,calc(100% - 48px));padding:0 0 32px}
 .suite-entry-header .entry-credit strong{display:block;font-weight:600;color:var(--entry-ink)}
 .suite-entry-header .entry-credit small{margin:0;display:block;font-size:11px;color:var(--entry-muted);font-family:inherit;letter-spacing:0}
 .procedural-entry-page:not(.setup-open):not(.desk-open) .suite-entry-header #creator-credit span{display:block;font-size:11px}
-.suite-entry-header .entry-nav,.procedural-entry-page:not(.setup-open):not(.desk-open) .suite-entry-header nav{display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:12px}
-.suite-entry-header .entry-nav a,.procedural-entry-page:not(.setup-open):not(.desk-open) .suite-entry-header nav a{display:inline-flex;align-items:center;min-height:44px;color:var(--entry-accent);text-decoration:underline;text-underline-offset:4px}
+.suite-entry-header .entry-nav,.procedural-entry-page:not(.setup-open):not(.desk-open) .suite-entry-header:not(.ats-masthead) nav{display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:12px}
+.suite-entry-header .entry-nav a,.procedural-entry-page:not(.setup-open):not(.desk-open) .suite-entry-header:not(.ats-masthead) nav a{display:inline-flex;align-items:center;min-height:44px;color:var(--entry-accent);text-decoration:underline;text-underline-offset:4px}
 .suite-entry{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;width:100%;max-width:1120px;padding:40px 0;margin:0 auto}
 #entry.suite-entry{display:grid;grid-template-columns:minmax(0,1fr);width:min(1120px,calc(100% - 48px));padding:40px 0;gap:24px}
 .entry-page #entry.suite-entry{width:100%}
 :is(#entry.suite-entry,.suite-entry-join) .entry-copy{min-width:0}
-#entry.suite-entry .entry-copy{position:relative;isolation:isolate;background:#fafaf8 url('../qgh-cloudbreak.png') center/cover no-repeat;min-height:280px;padding:24px;margin:0;border:0;border-radius:12px;overflow:hidden}
+#entry.suite-entry .entry-copy{position:relative;isolation:isolate;background:#fafaf8 url('../qgh-cloudbreak.webp') center/cover no-repeat;min-height:280px;padding:24px;margin:0;border:0;border-radius:12px;overflow:hidden}
 #entry.suite-entry .entry-copy:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#fafaf8f2 0%,#fafaf8d9 45%,#fafaf82b 100%)}
 #entry.suite-entry .entry-copy>.eyebrow:after{display:none}
 :is(#entry.suite-entry,.suite-entry-join) .eyebrow{display:block;margin:0 0 8px;color:var(--entry-accent);font:600 11px/1.5 ATCEntry,Arial,sans-serif;letter-spacing:.1em}
@@ -71,8 +71,8 @@ body.entry-page>.shell{width:min(1120px,calc(100% - 48px));padding:0 0 32px}
  :is(#entry.suite-entry,.suite-entry-join) .entry-desks,:is(#entry.suite-entry,.suite-entry-join) .session-connection{grid-template-columns:minmax(0,1fr);gap:16px}
  :is(#entry.suite-entry,.suite-entry-join) .entry-role,:is(#entry.suite-entry,.suite-entry-join) .session-connection{padding:20px}
  .suite-entry-header .entry-credit,.procedural-entry-page:not(.setup-open):not(.desk-open) .suite-entry-header #creator-credit{text-align:left;order:3;width:100%}
- .suite-entry-header .entry-nav,.procedural-entry-page:not(.setup-open):not(.desk-open) .suite-entry-header nav{gap:12px}
- .suite-entry-header .entry-nav a,.procedural-entry-page:not(.setup-open):not(.desk-open) .suite-entry-header nav a{display:inline-flex}
+ .suite-entry-header .entry-nav,.procedural-entry-page:not(.setup-open):not(.desk-open) .suite-entry-header:not(.ats-masthead) nav{gap:12px}
+ .suite-entry-header .entry-nav a,.procedural-entry-page:not(.setup-open):not(.desk-open) .suite-entry-header:not(.ats-masthead) nav a{display:inline-flex}
  :is(#entry.suite-entry,.suite-entry-join) .entry-role h2{font-size:22px}
  #entry.suite-entry .entry-copy{padding:20px;min-height:208px}
 }

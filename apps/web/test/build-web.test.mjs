@@ -286,7 +286,8 @@ test('web build creates an allowlisted PWA package', () => {
   assert.match(entry, /manifest\.webmanifest/);
   assert.match(entry, /QGH_WEB_DISTRIBUTION/);
   assert.match(entry, /INDIVIDUAL PRACTICE/);
-  assert.match(entry, /href="instructor-led\/index\.html"/);
+  assert.match(entry, /href="instructor-led\/index\.html">Switch to instructor-led training<\/a>/);
+  assert.match(entry, /class="entry-training-note">Practise on your own,/);
   assert.match(guide, /manifest\.webmanifest/);
   assert.match(guide, /pwa-register\.js/);
   assert.match(single, /worker-src 'self'/);
@@ -325,8 +326,8 @@ test('web build creates an allowlisted PWA package', () => {
   assert.match(distribution, /url\.protocol === 'https:'/);
   assert.equal(headers, readFileSync(resolve(repositoryRoot,'apps/web/static/_headers'),'utf8'), 'The built Netlify response policies match the independently checked source policies');
   assert.match(headers, /\/service-worker\.js\s+Content-Security-Policy: default-src 'self'; script-src 'self'; connect-src 'self'/);
-  assert.match(headers, /\/instructor-led\/\*\s+Content-Security-Policy:[^\n]+connect-src 'self' https:\/\/yigmtmdrqpufdwvzswjd\.supabase\.co;/);
-  assert.match(headers, /\/procedural-beta\/\*\s+Content-Security-Policy:[^\n]+connect-src 'self' https:\/\/yigmtmdrqpufdwvzswjd\.supabase\.co;/);
+  assert.match(headers, /\/instructor-led\/\*\s+Content-Security-Policy:[^\n]+connect-src 'self';/);
+  assert.match(headers, /\/procedural-beta\/\*\s+Content-Security-Policy:[^\n]+connect-src 'self';/);
   assert.match(instructorEntry, /ATS SIM BOX/);
   assert.doesNotMatch(instructorEntry.replace(/<[^>]+>/g, ' '), /Version 1/);
   assert.doesNotMatch(instructorEntry.replace(/<[^>]+>/g,' '), /BETA PROJECT|UNDER DEVELOPMENT|USER TRIALS/);

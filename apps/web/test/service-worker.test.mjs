@@ -18,6 +18,41 @@ const repositoryRoot = resolve(import.meta.dirname, '..', '..', '..');
 const workerTemplate = readFileSync(resolve(repositoryRoot, 'apps', 'web', 'static', 'service-worker.js'), 'utf8');
 const scope = 'https://qgh.example/simulator/';
 
+test('returning to Offline setup checks both saved exercise groups before prompting', async () => {
+  const register = readFileSync(resolve(repositoryRoot, 'packages/site-landing/suite-landing-register.js'), 'utf8');
+  const elements = new Map();
+  const getElementById = id => {
+    if (!elements.has(id)) elements.set(id, {addEventListener() {}});
+    return elements.get(id);
+  };
+  let instructorReady = true;
+  const serviceWorker = {
+    addEventListener() {},
+    async getRegistration(url) {
+      return {scope: url, active: {postMessage(message, [port]) {
+        port.onmessage({data: {ready: url === scope || instructorReady}});
+      }}};
+    }
+  };
+  let restore;
+  runInNewContext(register, {
+    URL, location: new URL(scope), navigator: {serviceWorker},
+    document: {currentScript: {src: scope + 'suite-landing-register.js'}, getElementById},
+    window: {isSecureContext: true, addEventListener(name, fn) { if (name === 'pageshow') restore = fn; }},
+    MutationObserver: class {observe() {}},
+    MessageChannel: class {port1 = {close() {}}; port2 = this.port1;},
+    setTimeout, clearTimeout
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(getElementById('offline-preparation-status').textContent, /are ready on this device/);
+  instructorReady = false;
+  restore({persisted:true});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(getElementById('offline-main-status').textContent, 'Ready on this device');
+  assert.equal(getElementById('offline-instructor-status').textContent, 'Needs preparation');
+  assert.match(getElementById('offline-preparation-status').textContent, /Choose Prepare exercises/);
+});
+
 function createWorkerHarness({ cachedResponse = null, cacheNames = [], version = '4.0.2', networkFails = false, networkStatus = 200 } = {}) {
   const handlers = new Map();
   const cacheCalls = { deleted: [], match: [], put: 0, fetchOptions: [] };

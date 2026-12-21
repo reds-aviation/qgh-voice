@@ -86,8 +86,8 @@ export async function buildEntryTheme(output, root, version) {
     if (surface === 'qgh') {
       html = html.replace('<title>QGH Simulator</title>', '<title>ATS SIM BOX · QGH</title>')
         .replace('<h1>QGH SIMULATOR</h1>', '<h1>ATS SIM BOX</h1>')
-        .replace('SELECT QGH TYPE', 'SINGLE QGH · INDIVIDUAL PRACTICE')
-        .replace('Choose your exercise</h2>', 'QGH</h2><p class="flow-subtitle">Cloud-breaking procedure</p>')
+        .replace('SELECT QGH TYPE', 'INDIVIDUAL PRACTICE')
+        .replace('<h2 id="entryTitle">Choose your exercise</h2>', '<h1 id="entryTitle">QGH</h1><p class="flow-subtitle">Cloud-breaking procedure</p>')
         .replace('Practise one aircraft, or manage a small tactical flight. Each path opens its own setup before the exercise begins.', 'Practise the QGH cloud-breaking procedure. Choose a single aircraft or tactical flight, then prepare your exercise.')
         .replace('<nav class="entry-options"', '<div class="flow-section-label">CHOOSE YOUR EXERCISE<span></span></div><nav class="entry-options"')
         .replace('“Order in the air begins with clarity on the ground.”', 'QGH · CLOUD-BREAKING PROCEDURE · INDIVIDUAL PRACTICE');
@@ -110,7 +110,7 @@ export async function buildEntryTheme(output, root, version) {
     }
     // Operational guides stay public; the owner’s hardware handbook is private.
     if (['qgh', 'instructor', 'procedural', 'guide'].includes(surface)) {
-      html = html.replace('</body>', `<div class="flow-footer"><span>ATS SIM BOX</span><span>INDEPENDENT TRAINING SIMULATOR</span></div></body>`);
+      html = html.replace('</body>', `<div class="flow-footer" role="region" aria-label="About the simulator"><span>ATS SIM BOX</span><span>INDEPENDENT TRAINING SIMULATOR</span></div></body>`);
     }
     if (['qgh','single','tactical','instructor','host-setup','join','procedural'].includes(surface)) {
       html = html.replace('</head>', `<script defer src="${prefix}exercise-motion.js"></script></head>`);

@@ -128,7 +128,10 @@ function harness({ formation = false, procedure = 'normal', rate = 3 } = {}) {
     QGHCore: Core,
     QGHTacticalCore: Tactical,
     QGHRadioSession: { ...Radio, createReceiver: options => Radio.createReceiver({ ...options, now: () => now }) },
-    QGHTacticalReview: { draw() {}, setZoomEnabled() {} },
+    QGHTacticalReview: { draw(model) {
+      assert.ok(elements.tAnalysis.classList.contains('active'), 'review canvas must be visible before it is measured');
+      assert.equal(model.procedure, procedure, 'review must receive the active compass mode');
+    }, setZoomEnabled() {} },
     crypto: { getRandomValues(values) {
       randomState = (Math.imul(randomState, 1664525) + 1013904223) >>> 0;
       values[0] = randomState;

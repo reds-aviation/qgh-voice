@@ -112,26 +112,5 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     const transport = createTransport({ service, room, host: false, sessionApi, onStatus });
     return { transport, clientId: user.id, discovery: { pin, sessionId: room.sessionId, channelName: room.channelName, expiresAt: Date.now() + 8 * 3600000 } };
   }
-  async function configureConnection() {
-    const select = document.getElementById('exerciseConnection');
-    if (!select) return;
-    const requested = new URLSearchParams(globalThis.location?.search || '').get('connection');
-    if (requested === 'local' || requested === 'online') select.value = requested;
-    const update = () => {
-      const online = select.value === 'online';
-      const summary = document.getElementById('setupConnectionSummary');
-      if (summary) summary.textContent = online ? 'Online room' : 'This device';
-      const help = document.getElementById('connectionHelp');
-      if (help) help.textContent = online
-        ? 'Online room: instructor and student may use different PCs or devices. Internet is required on both. Use the same PIN; the instructor must admit the student.'
-        : 'This device / offline: one PC, same browser profile, separate windows. Best with two monitors: Windows + P → Extend. Keep instructor and student on separate screens; Duplicate reveals the instructor picture.';
-    };
-    select.addEventListener('change', update); update();
-    const { remoteConfig } = await import('./remote-config.js');
-    const available = !!remoteConfig.url && !!remoteConfig.publishableKey;
-    select.querySelector('[value="online"]').disabled = !available;
-    if (!available) { select.value = 'local'; update(); }
-  }
-  if (typeof document === 'object') document.addEventListener('DOMContentLoaded', () => { void configureConnection().catch(() => {}); });
-  return Object.freeze({ createTransport, prepareHost, prepareStudent, configureConnection });
+  return Object.freeze({ createTransport, prepareHost, prepareStudent });
 });

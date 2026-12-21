@@ -37,7 +37,7 @@ body[data-suite-surface="join"]:has(:is(#joinPanel,#waitingPanel,#readyPanel):no
 [data-suite-surface="qgh"] .entry-intro,[data-suite-surface="instructor"] .entry-hero,[data-suite-surface="procedural"] #entry .entry-copy{position:relative;background:#fafaf8 url('qgh-cloudbreak.webp') center/cover no-repeat;padding:24px;min-height:0;margin:0 0 16px;border:0;border-radius:8px;isolation:isolate}
 [data-suite-surface="qgh"] .entry-intro>span,[data-suite-surface="instructor"] .entry-hero .eyebrow,[data-suite-surface="procedural"] #entry .entry-copy>.eyebrow{display:block;font:500 11px/1.6 Suite Mono,monospace;letter-spacing:.12em;color:#526f93}
 [data-suite-surface="qgh"] .entry-intro>span:after,[data-suite-surface="instructor"] .entry-hero .eyebrow:after,[data-suite-surface="procedural"] #entry .entry-copy>.eyebrow:after{content:'';display:block;width:85px;height:3px;background:linear-gradient(90deg,#ff8a00 0 47%,transparent 47% 53%,#078655 53%);margin:16px 0 20px}
-[data-suite-surface="qgh"] .entry-intro h2,[data-suite-surface="instructor"] .entry-hero h1,[data-suite-surface="procedural"] #entry h1{font:600 clamp(26px,2.6vw,36px)/1.15 Suite Sans,Arial,sans-serif;letter-spacing:-.025em;color:#17324a;max-width:760px;margin:0 0 12px}
+[data-suite-surface="qgh"] .entry-intro h1,[data-suite-surface="instructor"] .entry-hero h1,[data-suite-surface="procedural"] #entry h1{font:600 clamp(26px,2.6vw,36px)/1.15 Suite Sans,Arial,sans-serif;letter-spacing:-.025em;color:#17324a;max-width:760px;margin:0 0 12px}
 [data-suite-surface="qgh"] .entry-intro p,[data-suite-surface="instructor"] .entry-hero p,[data-suite-surface="procedural"] #entry .entry-copy p{font:400 19px/1.5 Suite Sans,Arial,sans-serif;color:#526f93;max-width:520px;margin:0}
 .flow-section-label{display:flex;align-items:center;gap:18px;margin:22px 0 16px;font:500 11px/1.4 Suite Mono,monospace;letter-spacing:.12em;color:#2d7599}
 .flow-section-label>span{flex:1;height:1px;background:#afc2d3}
@@ -86,7 +86,7 @@ body[data-suite-surface="join"]:has(:is(#joinPanel,#waitingPanel,#readyPanel):no
 [data-suite-surface="procedural"]:not(.desk-open) .topbar .brand{font:500 clamp(16px,1.55vw,24px)/1.25 Suite Mono,monospace;letter-spacing:.025em;color:#071d3d}
 [data-suite-surface="procedural"]:not(.desk-open) .topbar .brand-mark{display:none}
 [data-suite-surface="procedural"]:not(.desk-open) .topbar small{color:#526f93}
-[data-suite-surface="procedural"]:not(.desk-open) .topbar nav{font:500 11px/1.5 Suite Mono,monospace;gap:18px}
+[data-suite-surface="procedural"]:not(.desk-open) .topbar:not(.ats-masthead) nav{font:500 11px/1.5 Suite Mono,monospace;gap:18px}
 [data-suite-surface="procedural"]:not(.desk-open) #creator-credit{font-size:12px;color:#526f93}
 [data-suite-surface="procedural"] #entry{display:block;max-width:1600px;margin:auto;padding:24px 4.1% 28px}
 [data-suite-surface="procedural"] #entry .entry-copy{background-image:url('hero-airspace.webp');min-height:0;padding-right:25%;margin:0}
@@ -144,7 +144,7 @@ body[data-suite-surface="join"]:has(:is(#joinPanel,#waitingPanel,#readyPanel):no
  [data-suite-surface="instructor"] .header-left{flex-wrap:wrap;gap:12px}
  [data-suite-surface="qgh"] .entry-intro,[data-suite-surface="instructor"] .entry-hero,[data-suite-surface="procedural"] #entry .entry-copy{padding:24px 18px;background-position:65% center}
  [data-suite-surface="qgh"] .entry-intro:before,[data-suite-surface="instructor"] .entry-hero:before,[data-suite-surface="procedural"] #entry .entry-copy:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#fafaf8f2,#fafaf8ad);z-index:-1}
- [data-suite-surface="qgh"] .entry-intro h2,[data-suite-surface="instructor"] .entry-hero h1,[data-suite-surface="procedural"] #entry h1{font-size:28px}
+ [data-suite-surface="qgh"] .entry-intro h1,[data-suite-surface="instructor"] .entry-hero h1,[data-suite-surface="procedural"] #entry h1{font-size:28px}
  [data-suite-surface="qgh"] .entry-intro p,[data-suite-surface="instructor"] .entry-hero p,[data-suite-surface="procedural"] #entry .entry-copy p{font-size:17px}
  [data-suite-surface="qgh"] .entry-options,[data-suite-surface="procedural"] #entry .entry-desks{grid-template-columns:1fr;gap:15px}
  [data-suite-surface="qgh"] .entry-option{min-height:160px;padding:22px 18px;grid-template-columns:27px 1fr}
@@ -152,8 +152,8 @@ body[data-suite-surface="join"]:has(:is(#joinPanel,#waitingPanel,#readyPanel):no
  [data-suite-surface="instructor"] .mode-orbit{grid-template-columns:1fr;gap:0}
  [data-suite-surface="instructor"] .mode-orbit div{padding:9px 0}
  [data-suite-surface="procedural"]:not(.desk-open) .topbar{padding:16px 5%;gap:10px}
- [data-suite-surface="procedural"]:not(.desk-open) .topbar nav{width:100%;justify-content:space-between}
- [data-suite-surface="procedural"]:not(.desk-open) .topbar nav>a{display:inline-flex;align-items:center;min-height:42px}
+ [data-suite-surface="procedural"]:not(.desk-open) .topbar:not(.ats-masthead) nav{width:100%;justify-content:space-between}
+ [data-suite-surface="procedural"]:not(.desk-open) .topbar:not(.ats-masthead) nav>a{display:inline-flex;align-items:center;min-height:42px}
  [data-suite-surface="procedural"] #entry{padding:18px 5% 24px}
  [data-suite-surface="procedural"] #entry .session-connection{grid-template-columns:1fr;padding:15px;gap:10px}
  [data-suite-surface="procedural"] #entry article{padding:21px 18px}
@@ -238,7 +238,8 @@ body:is([data-suite-surface="host-setup"],[data-suite-surface="procedural"]:not(
 }
 @media(max-width:680px){
  body:is([data-suite-surface="instructor"],[data-suite-surface="procedural"]:not(.desk-open)) #entry.suite-entry{width:calc(100% - 32px);padding:16px 0}
- body[data-suite-surface="instructor"] #entry.suite-entry{width:100%}
+ /* The instructor shell already supplies the phone gutters. */
+ body[data-suite-surface="instructor"] .shell #entry.suite-entry{width:100%}
  body:is([data-suite-surface="instructor"],[data-suite-surface="procedural"]:not(.desk-open)) #entry.suite-entry .entry-copy{padding:16px;min-height:0;background-position:65% center}
  body:is([data-suite-surface="instructor"],[data-suite-surface="procedural"]:not(.desk-open)) #entry.suite-entry h1{font-size:26px}
  body:is([data-suite-surface="instructor"],[data-suite-surface="procedural"]:not(.desk-open)) #entry.suite-entry :is(.entry-desks,.session-connection){grid-template-columns:minmax(0,1fr);gap:16px}

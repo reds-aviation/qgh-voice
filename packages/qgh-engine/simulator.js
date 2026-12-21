@@ -785,8 +785,9 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     stopClock();
     clearReplay();
     logCommand('TERMINATED', 'Exercise terminated by controller.');
-    prepareReview();
+    // The renderer measures the canvas. A hidden review yields the desktop fallback on phones.
     showScreen('analysis');
+    prepareReview();
     window.QGHProcedureWorkspace?.renderReview();
     scrollToScreenTop();
     showToast('FLIGHT PATH READY');

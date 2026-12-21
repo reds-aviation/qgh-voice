@@ -1,7 +1,7 @@
 {
   "name": "ATS SIM BOX",
   "short_name": "ATS SIM BOX",
-  "description": "QGH, SRA and vectoring instructor training. Offline: same PC and browser profile. Online: different devices with internet on both.",
+  "description": "Instructor-led QGH, SRA and vectoring training. For paired exercises, open two windows on the same PC using the same browser profile and site address.",
   "id": "./reds-atc-training-suite",
   "start_url": "./index.html",
   "scope": "./",

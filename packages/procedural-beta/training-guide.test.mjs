@@ -35,7 +35,8 @@ test('one Training guide exposes three complete flows and keeps every answer sea
 test('the shared startup walkthrough identifies who acts at each step',()=>{
  const {document}=parseHTML(renderCommonGuide());
  const flow=document.querySelector('#connection #join-flow');
- assert.deepEqual([...flow.querySelectorAll('dt')].map(n=>n.textContent),['This device','Online room']);
+ assert.match(flow.textContent,/two windows on the same PC/);
+ assert.doesNotMatch(document.body.textContent,/online room|choose exercise connection|select the same connection/i);
  assert.deepEqual([...flow.querySelectorAll('li div')].map(step=>[step.querySelector('span').textContent,step.querySelector('strong').textContent]),[
   ['Instructor','Share PIN'],['Controller','Request to join'],['Instructor','Admit'],
   ['Controller','Ready'],['Instructor','Start / Run']

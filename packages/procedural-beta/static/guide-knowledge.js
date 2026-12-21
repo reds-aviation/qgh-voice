@@ -14,7 +14,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
   "learning": "I am also learning. If I’m unable to answer, please refer to the training guide.",
   "examples": {
     "paired-controller-voice": "With aircraft 101 in a running exercise, hold to talk and say One zero one, turn right heading two six zero. Release and check the outcome.",
-    "connections": "For two desks in the same room on separate laptops, select Online room on both, connect both to the internet and share the instructor’s PIN. You can speak across the room. Google Meet is optional.",
+    "connections": "For example, use two windows in the same browser profile on one PC. Select Open controller window in Session and move that window to a second monitor in Extend mode. The controller requests admission and the instructor selects Admit.",
     "session": "If the instructor sees your name but Start is still unavailable, check the two desks in order. The instructor admits your request. Once your controller desk opens, you select Ready. The instructor can then start.",
     "guided-tour": "In setup, open Guided tour and choose Next once. The outline points to a control. Escape closes the tour so you can use that control yourself.",
     "individual-distance": "For example, request a distance and note the reply. Transmit again for D/F. To obtain a fresh distance, ask for distance again.",
@@ -106,13 +106,14 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     {
       "id": "offline-exercise-preparation",
       "title": "Prepare exercises for offline use",
+      "priority": true,
       "topics": ["suite", "qgh", "qgh-individual", "qgh-instructor", "sra", "procedural"],
       "anchor": "offline-preparation",
       "controls": ["offline-prepare-core", "offline-prepare-voice"],
-      "match": "\\b(?:offline (?:setup|preparation|training|exercises|download)|prepare (?:for )?offline(?: use)?|prepare exercises|(?:download|save) (?:the )?voice|(?:run|practice|train|use (?:it|the simulator)) without internet)\\b",
-      "text": "While online, open Training Guide and choose Offline setup. Select Prepare exercises and wait until the exercise groups say Ready on this device. Select Download voice if you also want offline speech recognition. For a local paired exercise, keep both positions on the same PC, browser profile and site address, in separate windows. Online rooms still need internet.",
-      "intro": "Open Training Guide → Offline setup, then select Prepare exercises while connected.",
-      "questions": ["How do I prepare the exercises for offline use?", "Where did Prepare for offline use move?", "Where do I download the offline voice model?"]
+      "match": "\\b(?:offline (?:setup|preparation|training|exercises|download|readiness)|prepare (?:for )?offline(?: use)?|prepare exercises|(?:download|save) (?:the )?voice|(?:run|practice|train|use (?:it|the simulator)) without internet)\\b",
+      "text": "While online, open Training Guide and choose Offline setup. If both groups say Ready on this device, the exercises are already saved. Otherwise, select Prepare exercises and wait for both groups to be ready. Select Download voice if you also want offline speech recognition. For a local paired exercise, keep both positions on the same PC, browser profile and site address, in separate windows.",
+      "intro": "Open Training Guide → Offline setup. If either group needs preparation, select Prepare exercises while online.",
+      "questions": ["How do I prepare the exercises for offline use?", "Where did Prepare for offline use move?", "Where do I download the offline voice model?", "How do I know offline exercises are ready?"]
     },
     {
       "id": "published-traffic-scenarios",
@@ -196,7 +197,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       "anchor": "tutorial",
       "priority": true,
       "match": "\\b(?:(?:video|tutorial|gyani|guided (?:tour|training)).*updat|tutorial|youtube|narrated.*(?:course|video)|watch.*(?:lesson|video)|video.*chapter)\\b",
-      "text": "The YouTube tutorial is a fixed recording and does not update automatically when the app changes. Recent updates mean some screens, button positions and setup steps may differ; no percentage of differences has been measured. The written Training guide, Saarthi answers and guided screen tour share the maintained current release knowledge. In the Training Guide, Offline setup can save exercises and charts, including instructor-led. Download voice separately or use the Training Guide to save individual clips. A notice below the video identifies changed workflows: Meet is optional, Prepare airspace uses the unified editor and fresh input pages hide Logout. A revised video is planned after the simulator changes are finalised, possibly for Version 2. Training Guide → Video tutorial opens the recorded course. Load tutorial, then press Play; there is no autoplay. Jump to chapter selects a measured start. Use captions and full-screen, or Watch on YouTube. Stop video or leave the page to unload the player. YouTube needs internet and cannot be saved by Make available offline; the written guide and individually saved local clips remain available. Local clips also retain their recorded appearance unless a new clip is recorded. The course distinguishes recorded actions from source-described controls.",
+      "text": "The YouTube tutorial is a fixed recording and does not update automatically when the app changes. Recent updates mean some screens, button positions and setup steps may differ; no percentage of differences has been measured. The written Training guide, Saarthi answers and guided screen tour share the maintained current release knowledge. In the Training Guide, Offline setup can save exercises and charts, including instructor-led. Download voice separately or use the Training Guide to save individual clips. A notice below the video identifies changed workflows: paired practice uses two windows on one PC, Prepare airspace uses the unified editor and fresh input pages hide Logout. A revised video is planned after the simulator changes are finalised, possibly for Version 2. Training Guide → Video tutorial opens the recorded course. Load tutorial, then press Play; there is no autoplay. Jump to chapter selects a measured start. Use captions and full-screen, or Watch on YouTube. Stop video or leave the page to unload the player. YouTube needs internet and cannot be saved by Make available offline; the written guide and individually saved local clips remain available. Local clips also retain their recorded appearance unless a new clip is recorded. The course distinguishes recorded actions from source-described controls.",
       "questions": [
         "Where is the full tutorial?",
         "Can I watch the tutorial inside the web app?",
@@ -475,7 +476,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       "anchor": "scope",
       "priority": true,
       "match": "\\b(?:where.*(?:homing|pilot message|pilot caption)|homing.*(?:below|moved)|heading.*(?:white|visible|read|dark)|same (?:screen|layout|workspace)|instructor (?:layout|interface|workspace)|scroll ?bar|scroll track|scroll.*(?:aircraft list|tools|legend)|(?:move|drag|reset) (?:the |a )?(?:box|panel|floating|aircraft controls)|floating (?:box|controls|panel))\\b",
-      "text": "QGH, SRE/vectoring, SRA and Procedural share the instructor workspace. On desktop, the scope fills the working area. The left floating Aircraft & radio box holds the selected aircraft quick controls, then homing and red pilot captions below. Controls hides or restores this box. Drag an empty part of its title bar, or focus the title bar and use arrow keys; Shift + arrows makes smaller moves. Home or Reset restores its position. Collapse/Expand folds the contents. Exercise drawers, clock, Saarthi, tour and same-screen confirmations also move by their title bars. The QGH opening page uses its normal static navigation header without drawer Close, Move or Reset buttons; those controls return when the exercise is open. Boxes stay within the visible screen. The right tool rail remains in its usual position. More controls opens the Aircraft controls drawer for target heading, speed and level. Session and Aircraft controls sit on the right tool rail. QGH/SRE/SRA Event history opens the running command/event list; Terminate opens the full debrief. Procedural retains its Review tool, with chart or mode tools where applicable. One drawer opens at a time and overlays the scope without resizing it. Close or Escape restores focus to the opening control. Status, clock and Run/Pause stay above; Options expands secondary controls and Start/Run collapses them. The phone arrangement stays unchanged, with controls and instruments below the plot. Swipe aircraft, tool or legend strips sideways, or drag the visible track below an overflowing row; arrow keys move a focused track. Tracks hide when everything fits. Long forms and review lists scroll vertically inside their panels, and the page scrolls to lower controls. Beside an aircraft blip on the canvas, including its hover details, heading is shown as three digits followed by H, for example 030 H. Procedural retains a true reference; QGH/SRE/SRA retains a magnetic reference. H means heading; QDM/QTE bearings keep their own references. Opening QGH setup forms use larger labels and field values with dark text on light fields. Active aircraft-control panels use light text on dark backgrounds. Unavailable flight buttons are grey while waiting for the controller; admit the controller and wait for Ready before Start becomes available. Panel titles are drag surfaces: avoid buttons, links and fields when dragging. × closes a panel, the minus symbol collapses it where offered, and the circular-arrow symbol resets position. These controls retain accessible labels and keyboard operation. The compact live header identifies instructor role, mode, exercise time and actual session state. The startup explanation is inside Session, reachable with Startup steps. The selected aircraft summary stays above its quick controls; minimizing the panel retains selection and field values. Homing keeps the actual transmission/source status visible beneath its numerical readout. Help includes one seven-step instructor flow with the optional airspace and connection differences explained. Individual QGH readouts and voice settings use larger labels; unavailable offline voice still requires its existing one-time setup, while manual controls remain available. Instructor-led QGH, SRE/vectoring and SRA students now use the same scope shell: local Options above, the mode instrument central, Homing & radio in a movable/collapsible left panel, and Session/Tools/Help on the right. Hiding the radio box is reversible from Tools. Session/Ready drawers close with × or Escape. On SRA and vectoring, choose a Cooperative return to inspect the same sampled detail by keyboard. Escape closes the detail. The student receives only the permitted bearings or sampled radar observations and has no aircraft-command, Start or Pause authority.",
+      "text": "QGH, SRE/vectoring, SRA and Procedural share the instructor workspace. On desktop, the scope fills the working area. The left floating Aircraft & radio box holds the selected aircraft quick controls, then homing and red pilot captions below. Controls hides or restores this box. Drag an empty part of its title bar, or focus the title bar and use arrow keys; Shift + arrows makes smaller moves. Home or Reset restores its position. Collapse/Expand folds the contents. Exercise drawers, clock, Saarthi, tour and same-screen confirmations also move by their title bars. The QGH opening page uses its normal static navigation header without drawer Close, Move or Reset buttons; those controls return when the exercise is open. Boxes stay within the visible screen. The right tool rail remains in its usual position. More controls opens the Aircraft controls drawer for target heading, speed and level. Session and Aircraft controls sit on the right tool rail. QGH/SRE/SRA Event history opens the running command/event list; Terminate opens the full debrief. Procedural retains its Review tool, with chart or mode tools where applicable. One drawer opens at a time and overlays the scope without resizing it. Close or Escape restores focus to the opening control. Status, clock and Run/Pause stay above; Options expands secondary controls and Start/Run collapses them. The phone arrangement stays unchanged, with controls and instruments below the plot. Swipe aircraft, tool or legend strips sideways, or drag the visible track below an overflowing row; arrow keys move a focused track. Tracks hide when everything fits. Long forms and review lists scroll vertically inside their panels, and the page scrolls to lower controls. Beside an aircraft blip on the canvas, including its hover details, heading is shown as three digits followed by H, for example 030 H. Procedural retains a true reference; QGH/SRE/SRA retains a magnetic reference. H means heading; QDM/QTE bearings keep their own references. Opening QGH setup forms use larger labels and field values with dark text on light fields. Active aircraft-control panels use light text on dark backgrounds. Unavailable flight buttons are grey while waiting for the controller; admit the controller and wait for Ready before Start becomes available. Panel titles are drag surfaces: avoid buttons, links and fields when dragging. × closes a panel, the minus symbol collapses it where offered, and the circular-arrow symbol resets position. These controls retain accessible labels and keyboard operation. The compact live header identifies instructor role, mode, exercise time and actual session state. The startup explanation is inside Session, reachable with Startup steps. The selected aircraft summary stays above its quick controls; minimizing the panel retains selection and field values. Homing keeps the actual transmission/source status visible beneath its numerical readout. Help includes one seven-step instructor flow with the optional airspace and pairing steps explained. Individual QGH readouts and voice settings use larger labels; unavailable offline voice still requires its existing one-time setup, while manual controls remain available. Instructor-led QGH, SRE/vectoring and SRA students now use the same scope shell: local Options above, the mode instrument central, Homing & radio in a movable/collapsible left panel, and Session/Tools/Help on the right. Hiding the radio box is reversible from Tools. Session/Ready drawers close with × or Escape. On SRA and vectoring, choose a Cooperative return to inspect the same sampled detail by keyboard. Escape closes the detail. The student receives only the permitted bearings or sampled radar observations and has no aircraft-command, Start or Pause authority.",
       "questions": [
         "Where is the homing display?",
         "Where are pilot messages now?",
@@ -505,7 +506,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     },
     {
       "id": "meeting-room",
-      "title": "Optional Google Meet for exercise conversation",
+      "title": "Speak directly and check readiness",
       "topics": [
         "suite",
         "qgh-instructor",
@@ -521,33 +522,22 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       "anchor": "voice",
       "priority": true,
       "match": "\\b(?:(?:without|optional).*meet|google meet|meet room|meeting room|video call|conference|voice (?:chat|call)|talk (?:to|with) (?:the |my )?(?:student|instructor|controller)|talk to each other|create (?:a )?meeting|join meet|startup(?: steps)?|start (?:disabled|unavailable|blocked)|why (?:can.?t|cannot|won.?t)(?: i| we)? (?:start|run))\\b",
-      "text": "Online room connects instructor and controller on different devices with internet on both, including devices in the same room. Share the exercise PIN, admit the controller and wait for Ready, then Start/Run. Google Meet is optional: a meeting link or audio confirmation is never required for Start, Resume or manual time advance. People in the same room can speak directly, and remote users may choose Meet or another voice channel. To use Meet, open Session → Google Meet · optional exercise voice. In Google Meet choose New meeting → Create a meeting for later, copy the link and Share meeting link in the simulator. After admission and Ready, the controller can Join Meet. Check you can hear each other and keep the call open during the exercise and debrief. The audio checkbox records a voluntary check; the simulator cannot detect or join a Google connection for you. A changed link or reconnect resets that check without blocking exercise controls. The simulator connection, admission and Ready requirements still apply. Local Procedural may run without a controller; online Procedural and instructor QGH/SRE/SRA require an admitted Ready controller. Before Start lists the required exercise steps and labels voice as optional.",
+      "text": "The instructor and controller can speak directly at the training PC. No meeting link or audio check is needed. For QGH, SRE/vectoring and SRA invite a controller, Admit the request and wait for Ready before Start. Procedural can run with the instructor alone. If a controller joins, wait for Ready before Run. Startup steps shows the next action.",
       "questions": [
-        "Can the instructor create a Google Meet room?",
-        "How can student and instructor talk to each other online?",
-        "Where do I paste the meeting link?",
-        "Why can the Procedural student not see Join Meet before Ready?",
-        "Can I join Meet after instructor admission?",
-        "Does Google Meet work offline?",
-        "Why is Start unavailable online?",
-        "Do we use Google Meet throughout the exercise?",
-        "Why must I check audio again after reconnecting?",
-        "Why can't I Start?",
-        "Why is Start disabled?",
-        "Where are Startup steps?",
-        "Can I run a local Procedural exercise without a controller?",
         "Can we start without Google Meet?",
-        "Can different devices in the same room work without a meeting link?"
+        "Why is Start disabled?",
+        "Can I run Procedural alone?",
+        "Where are Startup steps?"
       ],
       "pointers": [
-        "Google Meet is optional for every connection mode.",
-        "For remote voice: create a meeting, share its link and check both participants can hear.",
-        "For different devices in the same room: choose Online room; a meeting link is not required."
+        "Use Startup steps to find the next action.",
+        "For paired practice, admit the controller and wait for Ready.",
+        "A meeting link is unnecessary."
       ]
     },
     {
       "id": "meeting-debrief",
-      "title": "Share the review screen for a debrief",
+      "title": "Review the exercise together",
       "topics": [
         "suite",
         "qgh-instructor",
@@ -558,14 +548,10 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       "anchor": "voice",
       "priority": true,
       "match": "\\b(?:screen shar(?:e|ing)|shar(?:e|ing) (?:the |my )?(?:screen|review|replay)|present now|debr(?:ief|eif)(?:ing)?(?:.*(?:meet|online|screen))?|echo|headphones.*meet|meet.*headphones)\\b",
-      "text": "Keep the same Meet call open throughout training. For debrief, pause or terminate the exercise and open Review. In the joined Google Meet call choose Present now → A tab or A window, select the simulator review and Share. Share the review when you are ready to discuss instructor truth; live exercise screens keep the controller's information separate. Keep the simulator instructor position open while you present. Use headphones for the conversation. If sound echoes, keep simulator pilot voice muted and use the pilot captions; check that only one nearby device has its microphone and speaker active. Meeting host or organisation settings may restrict presenting. Stop presenting in Meet when the debrief finishes.",
+      "text": "End the exercise and open Review on the instructor desk. Show the instructor display to the controller during debrief. Select a recorded event and replay the track together. Keep the instructor view private during the exercise.",
       "questions": [
-        "How do I debrief by sharing my screen?",
-        "How do I share the replay in Google Meet?",
-        "Where is Present now?",
-        "Why is there echo during the online exercise?",
-        "Should simulator pilot audio be on during Meet?",
-        "Can I screen share the instructor review?"
+        "How do we debrief together?",
+        "Which screen should I show during review?"
       ]
     },
     {
@@ -585,7 +571,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       "anchor": "exercise",
       "priority": true,
       "match": "\\b00 00 00\\b|\\b(?:scenario clock|scenario time|exercise time|elapsed clock|timer.*(?:start|zero)|clock.*(?:start|begin)|(?:start|begin).*clock|procedural.*clock)\\b",
-      "text": "Exercise time begins at 00:00:00 in instructor QGH/SRE/SRA and Procedural. Hours, minutes and seconds show elapsed simulated exercise time on the instructor, controller and review displays. Start/Run advances the exercise; Pause freezes it. Procedural +1 min explicitly advances the paused exercise by one minute. The clock is independent of the device's current time and connection duration. Joining or admission does not start aircraft movement: any admitted controller must be Ready and the instructor must press Start/Run. Review uses the recorded exercise timeline. QGH WAITING means startup has an unfinished step; the message beside Start names it. Startup steps opens Session to share the PIN, Admit, wait for Ready and, optionally, open Meet for remote conversation. Meet does not block Start.",
+      "text": "Exercise time begins at 00:00:00 in instructor QGH/SRE/SRA and Procedural. Hours, minutes and seconds show elapsed simulated exercise time on the instructor, controller and review displays. Start/Run advances the exercise; Pause freezes it. Procedural +1 min explicitly advances the paused exercise by one minute. The clock is independent of the device's current time and connection duration. Joining or admission does not start aircraft movement: any admitted controller must be Ready and the instructor must press Start/Run. Review uses the recorded exercise timeline. QGH WAITING means startup has an unfinished step; the message beside Start names it. Startup steps opens Session to share the PIN, Admit the request and wait for Ready before Start.",
       "questions": [
         "Does the exercise timer start at zero?",
         "What does 00:00:00 mean?",
@@ -640,7 +626,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       "anchor": "session",
       "priority": true,
       "match": "\\b(?:wrong|incorrect|expired|rejected|invalid)\\b.*\\bpin\\b|\\bpin\\b.*\\b(?:wrong|incorrect|expired|rejected|invalid|not working)\\b|\\b(?:update available|update the app|update simulator|update safely|cached layout|older layout|header looks different|unstyled header|missing header icons)\\b",
-      "text": "Update outside the exercise: finish first, return to Suite home or the exercise entry page, accept Update available · reload if offered, then reopen your exercise flow. On Home, if the title is underlined or the header icons are missing, reload the page while online. If an update is waiting, select Update available · reload near the bottom of Home. Your saved exercises stay on this device. For a rejected PIN, check that both positions use the same Exercise connection. This device needs the same PC, browser profile and site address; other devices need Online room with internet on both. Copy the PIN currently shown in the instructor Session panel. If an older cached release rejected it, update at entry before creating a new session and sharing its new PIN. An old PIN does not join a newly created session.",
+      "text": "Update outside the exercise: finish first, return to Suite home or the exercise entry page, accept Update available · reload if offered, then reopen your exercise flow. On Home, if the title is underlined or the header icons are missing, reload the page while online. If an update is waiting, select Update available · reload near the bottom of Home. Your saved exercises stay on this device. For a rejected PIN, open both windows on the same PC using the same browser profile and site address. Copy the PIN currently shown in the instructor Session panel. If an older cached release rejected it, update at entry before creating a new session and sharing its new PIN. An old PIN does not join a newly created session.",
       "questions": [
         "Why is my PIN rejected?",
         "Incorrect session PIN",
@@ -701,8 +687,8 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       ]
     },
     {
-      "id": "online-recovery",
-      "title": "Online room unavailable or picture frozen",
+      "id": "local-recovery",
+      "title": "Reconnect a local desk",
       "topics": [
         "suite",
         "qgh-instructor",
@@ -712,20 +698,16 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       "controls": [],
       "anchor": "session",
       "priority": true,
-      "match": "\\b(?:reconnect|disconnected|lost link|stale|network error|failed to fetch|connection lost|internet.*lost|(?:cannot|can.t) reach the online room service|online room.{0,24}(?:unavailable|timed out|took too long|not working|won.t open))\\b",
-      "text": "If an online room cannot open, check internet access on both devices and retry the same action. If other sites open and the room still cannot connect, ask the simulator administrator to check the room service. If the simulator rejects a PIN, check the six digits in the instructor’s Session panel and select Online room on both devices. For one-PC training, you can choose This device on both desks and start a local room in two windows of the same browser profile and site. During an exercise, keep the instructor window open. A lost connection pauses the exercise. Reconnect the controller, then resume. QGH/SRE/SRA can restore the same instructor tab paused after refresh with its PIN, student seat and review. In Procedural use the offered reconnect flow. Reloaded pilot audio starts muted.",
+      "match": "\\b(?:reconnect|disconnected|lost link|stale|connection lost|picture frozen|frozen display)\\b",
+      "text": "Keep the instructor window open. Check that both desks use the same PC, browser profile and site address. Use Reconnect if offered. If the controller window was closed, open it again from Session and check the current PIN. Admit the controller and wait for Ready before resuming.",
       "pointers": [
-        "Room unavailable at setup? Check internet on both devices and retry. If the problem persists, ask the simulator administrator to check the room service.",
-        "PIN rejected? Select Online room on both devices and copy the current PIN from the instructor’s Session panel.",
-        "Picture frozen during training? Keep the instructor desk open, reconnect the controller and then resume."
+        "Keep the instructor desk open.",
+        "Use Reconnect or reopen the controller window from Session.",
+        "Check the current PIN and confirm Ready before resuming."
       ],
       "questions": [
         "My trainee has a frozen display",
-        "The student lost connectivity",
-        "Can I refresh the instructor?",
-        "Why is the online room not working?",
-        "I can’t reach the online room service",
-        "The online room timed out"
+        "How do I reconnect the controller?"
       ]
     },
     {
@@ -753,7 +735,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     },
     {
       "id": "connections",
-      "title": "Offline and online: which connection?",
+      "title": "Use two windows on one PC",
       "topics": [
         "suite",
         "qgh",
@@ -762,24 +744,26 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
         "sra",
         "procedural"
       ],
-      "controls": [],
+      "controls": [
+        "connection-help",
+        "connectionHelp",
+        "open-student",
+        "openStudentDisplay"
+      ],
       "anchor": "connection",
       "priority": true,
-      "match": "\\b(?:online|internet|supabase|different (?:devices|systems|pcs|computers)|same (?:pc|browser)|offline capability|connection mode|another (?:pc|computer|device))\\b",
-      "text": "At either instructor-led entry page, choose Exercise connection above the Instructor setup and Controller position cards. This device / offline: use the SAME PC, SAME browser profile and exact same site address, with instructor and student in separate windows. Online room: use DIFFERENT PCs/devices, with internet on both. Choose the same connection mode and PIN, then Admit → Ready → Start/Run. QGH instructor-led, SRE/vectoring, SRA and Procedural support both choices. QGH role links and its inline PIN request carry the selected connection to the next page. Keep the instructor window open. Separate PCs without internet cannot share a live exercise in this release.",
-      "intro": "Use the instructor's connection mode and PIN. This device needs the same PC and browser profile. Online room connects different devices with internet on both. If the room service is unavailable, check the connection and retry. Keep both positions open.",
+      "match": "\\b(?:online|internet|supabase|different (?:devices|systems|pcs?|computers?|laptops?)|same (?:pc|browser)|offline capability|connection mode|another (?:pc|computer|device|laptop)|two (?:laptops|computers|devices)|open controller window|without wifi)\\b",
+      "text": "The instructor and controller use the same PC, browser profile and site address in separate windows. Sharing an exercise between different devices is unavailable. Create the exercise, open Session and select Open controller window. Check the six-digit PIN, enter a name if asked and select Request to join. The instructor selects Admit, then the controller selects Ready. Keep both windows open.",
+      "intro": "Use separate windows on the same PC with the same browser profile and site address. Open the controller window from Session.",
       "questions": [
         "Can my instructor use another laptop?",
-        "Can we train without WiFi?",
-        "Can two computers connect without internet?",
-        "Is Supabase used for QGH and SRA?",
-        "Where do I select the connection before joining?",
-        "Will the QGH entry page keep my connection choice?"
+        "How do we train without WiFi?",
+        "How do I open the controller window?"
       ],
       "pointers": [
-        "This device: one PC, the same browser profile and separate instructor/student windows.",
-        "Online room: different devices with internet on both, including devices in the same room.",
-        "Google Meet is optional; choose it when you need remote voice or screen sharing."
+        "Open both windows on the same PC in one browser profile.",
+        "Use Session → Open controller window to fill in the PIN.",
+        "For two monitors, choose Extend. Duplicate exposes the instructor display."
       ]
     },
     {
@@ -965,7 +949,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       ],
       "anchor": "traffic",
       "match": "\\b(?:callsigns?|scroll|roster|keyboard|phone|mobile|aircraft count|add aircraft|generate traffic)\\b",
-      "text": "Choose Exercise connection → Set up starting traffic. The opening setup page contains only the initial traffic form: exercise family, title and 1–20 aircraft with their own callsign, position, heading, level, speed, turn / vertical rates, spawn time and compass condition. Phone cards scroll vertically; Jump to aircraft finds a callsign. Prepare airspace offers Published airspace, Draw on chart or Enter coordinates. Setup type in Save or load selects Airspace only (chart) or Complete exercise (aircraft + chart) and shows one library at a time; Advanced tools contains optional settings and sample traffic. Back to traffic setup retains your entries. Create exercise applies the roster and opens the workspace paused; save or discard chart drafts first. For an existing exercise, Return to exercise keeps progress and leaves roster edits unapplied. Creating traffic preserves the bearing-display hold time selected in the airspace settings.",
+      "text": "Choose Set up starting traffic. The opening setup page contains only the initial traffic form: exercise family, title and 1–20 aircraft with their own callsign, position, heading, level, speed, turn / vertical rates, spawn time and compass condition. Phone cards scroll vertically; Jump to aircraft finds a callsign. Prepare airspace offers Published airspace, Draw on chart or Enter coordinates. Setup type in Save or load selects Airspace only (chart) or Complete exercise (aircraft + chart) and shows one library at a time; Advanced tools contains optional settings and sample traffic. Back to traffic setup retains your entries. Create exercise applies the roster and opens the workspace paused; save or discard chart drafts first. For an existing exercise, Return to exercise keeps progress and leaves roster edits unapplied. Creating traffic preserves the bearing-display hold time selected in the airspace settings.",
       "questions": []
     },
     {
@@ -1008,7 +992,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       ],
       "anchor": "exercise",
       "match": "\\b(?:run|pause|resume|start|nothing moves|not moving|stopped)\\b",
-      "text": "For a fresh instructor room, first use Set up starting traffic → Create exercise, Load a saved full starting exercise, restore a current progress file or load Sample traffic. Successful progress restore or sample loading makes that exercise available to Run without creating its traffic again. Preparing airspace alone does not apply the roster. Startup steps returns to traffic setup when this is missing. Run starts or resumes the same exercise after any admitted controller is Ready. Pause freezes traffic, clock and radar sweep. +1 min advances one minute. Status, clock and exercise actions stay together at the top. Options minimises when Start/Run begins; reopen it when needed. Terminate finishes the exercise for review; Reopen restores it paused. A Google Meet call remains separate from the exercise clock.",
+      "text": "For a fresh instructor room, first use Set up starting traffic → Create exercise, Load a saved full starting exercise, restore a current progress file or load Sample traffic. Successful progress restore or sample loading makes that exercise available to Run without creating its traffic again. Preparing airspace alone does not apply the roster. Startup steps returns to traffic setup when this is missing. Run starts or resumes the same exercise after any admitted controller is Ready. Pause freezes traffic, clock and radar sweep. +1 min advances one minute. Status, clock and exercise actions stay together at the top. Options minimises when Start/Run begins; reopen it when needed. Terminate finishes the exercise for review; Reopen restores it paused.",
       "questions": [],
       "intro": "Create exercise or Load a full starting exercise first. Admit the controller and wait for Ready, then Run. Pause freezes clock and traffic. The red Terminate button finishes the attempt."
     },
@@ -1024,7 +1008,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       "controls": [],
       "anchor": "session",
       "match": "\\b(?:multiple|many users|same time|different users|separate|another device|another phone|remote|load balanc|independent)\\b",
-      "text": "Each instructor room has its own exercise, PIN, aircraft and clock. A student joins only that room and must be admitted. This device / offline is limited to one PC and the same browser profile; two extended screens are recommended. Online room connects different devices with internet on both. The instructor tab must stay open; lost connectivity pauses traffic. Only the student projection is shared.",
+      "text": "Each instructor room has its own exercise, PIN, aircraft and clock. A student joins only that room and must be admitted. Use two windows on one PC in the same browser profile. Two extended screens are recommended. The instructor tab must stay open; lost connectivity pauses traffic. Only the student projection is shared.",
       "questions": []
     },
     {
@@ -1109,11 +1093,12 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       "anchor": "review",
       "priority": true,
       "match": "\\b(?:replay|review|debrief|timeline|separation cue|zoom.*(?:bar|toolbar)|toolbar.*(?:cover|plot)|download.*(?:exercise setup|current progress)|starting setup (?:unavailable|missing))\\b|\\b(?:home.*(?:review|terminat|ended)|(?:review|terminat).*home|return to (?:the )?ats (?:simulator )?suite home)",
-      "text": "Terminate before review. Individual QGH replays the recorded flight path, with controls below the plot. Procedural Review offers animated Top, Side · altitude and 3D schematic views at the same replay time. Choose Aircraft to highlight one track and filter its events; select a timeline marker or a Commands & events item to seek to that recorded time. Cues show measured spacing against the configured threshold, the sampled cue interval and duration, plus the supplied source, applicability, evidence and instructor assessment. Red marks a configured threshold warning; amber asks for instructor assessment, and a satisfied measurement stays neutral. These are configured training cues, not a complete Doc 4444 decision; no cue at a sample does not establish safe separation. The instructor checks authorised minima and prerequisites. The 3D view exaggerates altitude, and replay never alters the completed exercise. In Procedural Review, use Download exercise setup before Logout or Home to keep the initial aircraft positions and complete starting airspace, including any map image, as a reusable JSON file. The simulator captures this setup before the first Run or +1 min; the file resets time, events, reports and radio for a new exercise and contains no PIN or room tokens. Later movement and termination do not replace these starting positions. To reuse it, open Prepare airspace → Save or load → Setup type: Complete exercise (aircraft + chart) → Import exercise file, then select the record and Load. Import stores the file; Load opens the starting exercise paused. Download current progress is separate: it keeps the current attempt and records rather than resetting to its start. Older underway exercises without a captured starting setup cannot reconstruct it; use Download current progress instead. After terminating an Instructor QGH/SRE/SRA or Procedural exercise, ATS suite Home in the review screen returns to the ATS Simulator Suite home page. Use Restart for another attempt or Replay to inspect the recording; Home is a separate exit from review. QGH/SRE/SRA Review also offers Download exercise setup. It saves the initial aircraft, exercise family, radar settings and airspace, with no PIN or connection credentials. Flight movement and later traffic-form drafts do not change this download. Import it under Saved exercises to reuse it. Restart Exercise restores the original setup to the form. QGH/SRE/SRA replay tags show the speed recorded at that moment; an older recording without speed shows — KT.",
+      "text": "Terminate before review. Individual QGH replays the recorded flight path, with controls below the plot. In Tactical U/S Compass, focusing a track keeps its heading hidden. Procedural Review offers animated Top, Side · altitude and 3D schematic views at the same replay time. In Commands & events, Clearance identifies the instruction and Pilot readback identifies the reply. Both may share a timestamp. Choose Aircraft to highlight one track and filter its events, then select a timeline marker or a Commands & events item to seek to that recorded time. Cues show measured spacing against the configured threshold, the sampled cue interval and duration, plus the supplied source, applicability, evidence and instructor assessment. Red marks a configured threshold warning; amber asks for instructor assessment, and a satisfied measurement stays neutral. These are configured training cues, not a complete Doc 4444 decision; no cue at a sample does not establish safe separation. The instructor checks authorised minima and prerequisites. The 3D view exaggerates altitude, and replay never alters the completed exercise. In Procedural Review, use Download exercise setup before Logout or Home to keep the initial aircraft positions and complete starting airspace, including any map image, as a reusable JSON file. The simulator captures this setup before the first Run or +1 min; the file resets time, events, reports and radio for a new exercise and contains no PIN or room tokens. Later movement and termination do not replace these starting positions. To reuse it, open Prepare airspace → Save or load → Setup type: Complete exercise (aircraft + chart) → Import exercise file, then select the record and Load. Import stores the file; Load opens the starting exercise paused. Download current progress is separate: it keeps the current attempt and records rather than resetting to its start. Older underway exercises without a captured starting setup cannot reconstruct it; use Download current progress instead. After terminating an Instructor QGH/SRE/SRA or Procedural exercise, ATS suite Home in the review screen returns to the ATS Simulator Suite home page. Use Restart for another attempt or Replay to inspect the recording; Home is a separate exit from review. QGH/SRE/SRA Review also offers Download exercise setup. It saves the initial aircraft, exercise family, radar settings and airspace, with no PIN or connection credentials. Flight movement and later traffic-form drafts do not change this download. Import it under Saved exercises to reuse it. Restart Exercise restores the original setup to the form. QGH/SRE/SRA replay tags show the speed recorded at that moment; an older recording without speed shows — KT.",
       "questions": [
         "The replay buttons cover my track",
         "How do I watch my flight again?",
         "How do I seek to a command in review?",
+        "Why does a turn appear twice in Procedural review?",
         "What do the separation cues mean?",
         "Where is Home after termination?",
         "How do I return to ATS Simulator Suite home from review?",
@@ -1124,7 +1109,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       ],
       "pointers": [
         "Terminate first, then use Review to inspect the track, timing and recorded events.",
-        "Pause replay at a command and compare the instruction with the aircraft response.",
+        "In Procedural, select Clearance or Pilot readback to replay the instruction or reply at its recorded time.",
         "Download the exercise setup for reuse; save current-progress records separately when offered.",
         "Suite home returns to the application entrance."
       ]
@@ -1196,11 +1181,12 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       ],
       "anchor": "start",
       "match": "\\b(?:which (?:simulator|exercise|mode)|choose (?:a |the )?simulator|what is (?:qgh|sra|sre|procedural)|atss)\\b",
-      "text": "Choose QGH for Single or Tactical individual practice. Choose Instructor for shared QGH, SRE/vectoring or Surveillance Radar Approach (SRA). Choose Procedural for Aerodrome, Approach or Area control. The Training guide uses the same three choices as the suite home.",
+      "text": "Choose Individual QGH for Single or Tactical practice. To work with a partner from that page, select Switch to instructor-led training. Choose Instructor for shared QGH, SRE/vectoring or Surveillance Radar Approach (SRA). Choose Procedural for Aerodrome, Approach or Area control. The Training guide uses the same three choices as the suite home.",
       "questions": [
         "Which simulator should I choose?",
         "What is QGH?",
-        "Where is vectoring?"
+        "Where is vectoring?",
+        "Which mode lets me switch to instructor-led training?"
       ],
       "priority": true,
       "controls": [],
@@ -1221,8 +1207,8 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       ],
       "anchor": "session",
       "match": "\\b(?:join|admit|admission|ready|six digit|6 digit|session pin|share.*pin|find.*pin|where.*pin)\\b",
-      "text": "Choose Exercise connection above the two entry cards. Instructor: Open instructor setup, create the exercise, then open Session on the tool rail and share its six-digit PIN. A new room resets admission and display status. Controller: use the Controller position card, enter the PIN and press Request to join. Procedural also requires your name; QGH Request to join carries the selected connection and PIN into the protected controller route and sends the request. Creating a QGH session stays on the instructor desk; it does not open a controller window automatically. Optional Session → Open controller entry opens the same paired entry page with the PIN filled in, and waits for Request to join. A direct controller link returns to that paired entry; an existing admitted seat can still recover after refresh. This does not bypass admission: Instructor → Admit, Controller → Ready, Instructor → Start/Run. This device needs the same PC and browser profile in separate windows. Online room connects different devices with internet on both. Session → Google Meet · exercise voice shares the Google Meet link for conversation throughout the online exercise. After Ready opens the display, Start/Run is available. Use Meet if you need remote conversation; it is optional, including when different devices are in the same room. Keep both simulator positions open.",
-      "intro": "Use the instructor's connection choice and six-digit PIN, then Request to join. After admission press Ready; the instructor then starts the exercise. Procedural also asks for your name. QGH's entry-page request keeps the same admission steps.",
+      "text": "Keep both desks open on the same PC in separate windows of the same browser profile. The instructor creates the exercise, then selects Session → Open controller window. The PIN is filled in. To join manually, open the same simulator in another window and enter the six-digit PIN under Controller position. Procedural also asks for your name. Select Request to join. The instructor selects Admit, the controller selects Ready and the instructor selects Start or Run. A new session requires a new PIN.",
+      "intro": "Open the controller window from Session. Select Request to join, wait for admission and press Ready.",
       "questions": [
         "How do I join?",
         "Where is my PIN?",
@@ -1231,7 +1217,12 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
         "Why does only Procedural ask for my name?"
       ],
       "priority": true,
-      "controls": []
+      "controls": [
+        "sessionPin",
+        "edge-pin",
+        "open-student",
+        "openStudentDisplay"
+      ]
     },
     {
       "id": "procedural-start",
@@ -1241,7 +1232,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       ],
       "anchor": "procedural",
       "match": "\\b(?:start|begin|create|set up|setup|configure|first exercise|what next|sample traffic)\\b",
-      "text": "Choose Exercise connection → Set up starting traffic. The opening setup page contains only the initial traffic form. Prepare airspace offers three methods: Published airspace, Draw on chart or Enter coordinates, with ARP, feature choices and existing routes/areas directly available. Save or load starts with Airspace only (chart); choose Complete exercise (aircraft + chart) for a starting-exercise library instead. The three airspace methods contain the current tools; the duplicate legacy settings groups have been removed. Back to traffic setup preserves the roster. Create exercise applies it and opens the scope paused. Confirm only when replacing an existing exercise. Under Prepare airspace → Exercise runway, the true runway heading you set applies to both positions. Return to exercise restores the existing attempt or ended Review without applying traffic drafts. Session → Admit → controller Ready → optional voice connection → Run. Startup steps shows remaining requirements. Sample traffic is available under Aircraft controls; current-progress files are in Review. Sample traffic loads a complete sample exercise after replacement confirmation and is available to Run without creating its traffic again. Only the selected chart or full-exercise library is shown.",
+      "text": "Choose Set up starting traffic. The opening setup page contains only the initial traffic form. Prepare airspace offers three methods: Published airspace, Draw on chart or Enter coordinates, with ARP, feature choices and existing routes/areas directly available. Save or load starts with Airspace only (chart); choose Complete exercise (aircraft + chart) for a starting-exercise library instead. The three airspace methods contain the current tools; the duplicate legacy settings groups have been removed. Back to traffic setup preserves the roster. Create exercise applies it and opens the scope paused. Confirm only when replacing an existing exercise. Under Prepare airspace → Exercise runway, the true runway heading you set applies to both positions. Return to exercise restores the existing attempt or ended Review without applying traffic drafts. Session → Admit → controller Ready → Run. Startup steps shows remaining requirements. Sample traffic is available under Aircraft controls; current-progress files are in Review. Sample traffic loads a complete sample exercise after replacement confirmation and is available to Run without creating its traffic again. Only the selected chart or full-exercise library is shown.",
       "questions": [
         "How do I start?",
         "Where is the aircraft roster?",
@@ -1266,7 +1257,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
         "Choose Set up starting traffic. When the form opens, enter your aircraft and choose Create exercise.",
         "Prepare airspace inside the workspace: Published airspace, Draw on chart or Enter coordinates.",
         "Admit the controller and wait for Ready if using a paired session.",
-        "Run → work the exercise → Terminate → Review. Google Meet is optional."
+        "Run → work the exercise → Terminate → Review."
       ]
     },
     {
@@ -1279,7 +1270,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       ],
       "anchor": "instructor",
       "match": "\\b(?:start|begin|create|set up|setup|configure|first exercise|what next|sre|vectoring)\\b",
-      "text": "Open Instructor setup → Set up starting traffic. Choose QGH, SRE/vectoring or SRA, then set the aircraft; new QGH sessions allow up to 2 aircraft, SRE/SRA up to 24. Aircraft performance folds away optional turn and vertical rates. Prepare airspace & radar is collapsed below traffic for runway, final approach, radar and local training boundary settings. Enter the magnetic runway orientation once. The final approach track follows it unless you select Use a different final approach track. Saved exercises offers Save, Import exercise file and Download. Choosing an exercise under Saved on this device fills traffic setup directly; Rename or remove holds occasional management actions. Opening a saved setup keeps the connection you chose on entry. Create session opens the instructor desk. Use the Session checklist to share the PIN, admit the controller and check Ready. The controller can open Guided tour on request. If an attempt already exists, confirm its replacement or Cancel to keep it. Session → Admit → controller Ready → optional voice connection → Start. Startup steps names missing requirements. Traffic setup pauses and retains the current attempt; Return to exercise restores its desk or ended Review without applying setup edits. More controls opens heading, speed and level controls; the floating Aircraft & radio box and right tool rail remain in the workspace.",
+      "text": "Open Instructor setup → Set up starting traffic. Choose QGH, SRE/vectoring or SRA, then set the aircraft; new QGH sessions allow up to 2 aircraft, SRE/SRA up to 24. Aircraft performance folds away optional turn and vertical rates. Prepare airspace & radar is collapsed below traffic for runway, final approach, radar and local training boundary settings. Enter the magnetic runway orientation once. The final approach track follows it unless you select Use a different final approach track. Saved exercises offers Save, Import exercise file and Download. Choosing an exercise under Saved on this device fills traffic setup directly; Rename or remove holds occasional management actions. Create session opens the instructor desk. Use the Session checklist to share the PIN, admit the controller and check Ready. The controller can open Guided tour on request. If an attempt already exists, confirm its replacement or Cancel to keep it. Session → Admit → controller Ready → Start. Startup steps names missing requirements. Traffic setup pauses and retains the current attempt; Return to exercise restores its desk or ended Review without applying setup edits. More controls opens heading, speed and level controls; the floating Aircraft & radio box and right tool rail remain in the workspace.",
       "questions": [
         "How do I start SRA?",
         "How do I start instructor QGH?",
@@ -1298,7 +1289,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       "pointers": [
         "Set starting traffic and choose QGH, SRE/vectoring or SRA.",
         "Create session → share PIN → admit controller → controller Ready.",
-        "Use optional Google Meet for voice; Start becomes available when session requirements are met.",
+        "Select Start after the controller is ready.",
         "Traffic setup keeps the current attempt; Return to exercise restores it without applying draft edits."
       ]
     },
@@ -1311,7 +1302,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       ],
       "anchor": "instructor",
       "match": "\\b(?:return to (?:the )?exercise|back to (?:the )?scope|return from traffic|traffic setup|leave traffic setup)\\b",
-      "text": "Session → Traffic setup opens the starting form while keeping the current exercise. A running exercise pauses. Return to exercise → restores its desk with the same aircraft, exercise time, PIN, controller admission and records; an ended attempt returns to Review. Setup edits stay as drafts and are not applied by Return. Use Start/Resume when ready to continue a paused exercise. Create session applies the displayed setup as a new exercise after replacement confirmation; Cancel or failed online creation keeps the existing attempt. The Review Restart action deliberately prepares a fresh attempt. Changing the draft exercise family does not change the current attempt’s training speed or SRA reference. A failed Create keeps the existing attempt available. A successful replacement starts with its own D/F observations and event list.",
+      "text": "Session → Traffic setup opens the starting form while keeping the current exercise. A running exercise pauses. Return to exercise → restores its desk with the same aircraft, exercise time, PIN, controller admission and records; an ended attempt returns to Review. Setup edits stay as drafts and are not applied by Return. Use Start/Resume when ready to continue a paused exercise. Create session applies the displayed setup as a new exercise after replacement confirmation; Cancel or failed creation keeps the existing attempt. The Review Restart action deliberately prepares a fresh attempt. Changing the draft exercise family does not change the current attempt’s training speed or SRA reference. A failed Create keeps the existing attempt available. A successful replacement starts with its own D/F observations and event list.",
       "questions": [
         "How do I return to my QGH exercise from traffic setup?",
         "Does QGH Traffic setup replace the current exercise?",
@@ -1603,7 +1594,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       ],
       "anchor": "traffic",
       "match": "^(?!.*\\b(?:saved airspaces?|airspace library|save (?:only )?airspace|load (?:saved )?airspace|reuse airspace|export airspace|import airspace)\\b)(?!.*\\blog ?(?:out|off)\\b).*(?:\\b(?:template|preset|library|import(?:ing)?|restore (?:the |a |my )?(?:current )?progress|export|(?:save|saved|load|reuse) (?:the |a |an |my |this |current |starting |same )?(?:exercise|setup|set up))\\b|^(?!.*\\b(?:boundary|polygon|arp|drawing|draw)\\b).*\\b(?:save|saved|reuse|re use|preset|preload|pre loaded|template|same (?:exercise|setup|set up)|import|export|library|(?:duplicate|rename) (?:selected|(?:(?:a|the|my) )?(?:exercise|setup|template|preset)))\\b)",
-      "text": "Prepare the starting setup before Run. Procedural: Prepare airspace → Save or load → Setup type: Complete exercise (aircraft + chart). This shows the full-exercise library; Airspace only (chart) shows the chart-only library instead. The opening setup page contains only starting traffic. Expand Start from a training scenario to see a sample objective and load editable draft traffic without replacing your airspace or current attempt. Choose a record under Load saved exercise and press Load; it restores the saved airspace and original traffic paused at 00:00:00 after replacement confirmation. Replacement uses a confirmation on the same screen; Cancel keeps unsaved entries. The four main actions are Save exercise, Load, Import exercise file and Download file. To save a new setup, choose New exercise / choose a saved exercise, enter Exercise name and select Save exercise. Choosing a stored exercise then Save exercise asks before replacing it. Apply unfinished chart changes and create or load the starting exercise before Save exercise. Save the full starting setup before its first Run or +1 minute. After termination, Review → Download exercise setup exports the captured initial aircraft and starting airspace for future use; Import exercise file stores that download, then Load applies it. Older underway exercises without a captured starting setup offer Download current progress instead. Saved airspace in Save or load stores the chart alone and keeps current traffic when loaded. Download file exports the selected saved setup as a portable JSON backup. Rename or remove a saved exercise is a collapsed group containing only Rename selected and Remove selected. Procedural has no separate Save as new or Duplicate action; choose the blank new-exercise option and a new name to save the current setup as a new record. Review → Current progress file (includes records) exports or restores an attempt rather than a reusable starting setup. Restoring this file confirms replacement, retains its elapsed time and records, and opens it paused; it does not require Create exercise again. Controller admission and Ready still apply before Run; Google Meet and its audio check are optional. Import exercise file adds a stored starting setup; Load applies it. New Procedural traffic and template imports allow up to 20 aircraft. Previously stored device exercises and captured starting-setup archives retain 21–24 aircraft for loading, recovery or download. To move an older exercise with more than 20 aircraft to another device, use Download current progress and Restore a saved scenario; a new starting-template import still has the 20-aircraft limit. Instructor QGH/SRE/SRA: expand Saved exercises under the starting traffic form. The main actions are Save, Import exercise file and Download. Choose an exercise under Saved on this device to fill traffic setup directly; no separate Load button is needed. Import exercise file fills traffic setup and keeps an independent device copy. Create session opens a new exercise. Save updates the selected exercise; choose Current setup · new exercise and enter a new name to save a separate setup. Download exports the selected setup. Rename or remove folds Rename selected and Remove selected away until needed. Traffic setup retains an existing attempt; Return to exercise restores it without applying setup edits. Create session explicitly confirms replacement of the current exercise and PIN. QGH imports create an independent entry with a unique name. Legacy QGH setups above 2 aircraft remain stored and exportable but cannot Load/Import. Restart after review retries the initial roster. Libraries keep starting setups on this browser/device, separate from live attempt recovery; new live sessions have independent PINs/admissions and saved setups contain no room tokens. If another window changes the device library, the list refreshes and the action stops; select the intended exercise again before saving. An unreadable device library is protected from overwrite; download a backup and recover it before replacing saved records. QGH/SRE/SRA Review → Download exercise setup exports the original aircraft and airspace from this attempt, even if you later edited another draft. Import it under Saved exercises to fill traffic setup, then Create session to reuse it. Restart Exercise restores that same original setup to the traffic form. In the paired debrief, choose Compare, Instructor or Controller on the shared replay timeline. Add a decision bookmark to revisit a timestamp. Procedural review shows Controller reports at replay time beside the instructor plot, and Decision bookmarks are included in the replay download.",
+      "text": "Prepare the starting setup before Run. Procedural: Prepare airspace → Save or load → Setup type: Complete exercise (aircraft + chart). This shows the full-exercise library; Airspace only (chart) shows the chart-only library instead. The opening setup page contains only starting traffic. Expand Start from a training scenario to see a sample objective and load editable draft traffic without replacing your airspace or current attempt. Choose a record under Load saved exercise and press Load; it restores the saved airspace and original traffic paused at 00:00:00 after replacement confirmation. Replacement uses a confirmation on the same screen; Cancel keeps unsaved entries. The four main actions are Save exercise, Load, Import exercise file and Download file. To save a new setup, choose New exercise / choose a saved exercise, enter Exercise name and select Save exercise. Choosing a stored exercise then Save exercise asks before replacing it. Apply unfinished chart changes and create or load the starting exercise before Save exercise. Save the full starting setup before its first Run or +1 minute. After termination, Review → Download exercise setup exports the captured initial aircraft and starting airspace for future use; Import exercise file stores that download, then Load applies it. Older underway exercises without a captured starting setup offer Download current progress instead. Saved airspace in Save or load stores the chart alone and keeps current traffic when loaded. Download file exports the selected saved setup as a portable JSON backup. Rename or remove a saved exercise is a collapsed group containing only Rename selected and Remove selected. Procedural has no separate Save as new or Duplicate action; choose the blank new-exercise option and a new name to save the current setup as a new record. Review → Current progress file (includes records) exports or restores an attempt rather than a reusable starting setup. Restoring this file confirms replacement, retains its elapsed time and records, and opens it paused; it does not require Create exercise again. For paired training, admit the controller and wait for Ready before Run. Import exercise file adds a stored starting setup; Load applies it. New Procedural traffic and template imports allow up to 20 aircraft. Previously stored device exercises and captured starting-setup archives retain 21–24 aircraft for loading, recovery or download. To move an older exercise with more than 20 aircraft to another device, use Download current progress and Restore a saved scenario; a new starting-template import still has the 20-aircraft limit. Instructor QGH/SRE/SRA: expand Saved exercises under the starting traffic form. The main actions are Save, Import exercise file and Download. Choose an exercise under Saved on this device to fill traffic setup directly; no separate Load button is needed. Import exercise file fills traffic setup and keeps an independent device copy. Create session opens a new exercise. Save updates the selected exercise; choose Current setup · new exercise and enter a new name to save a separate setup. Download exports the selected setup. Rename or remove folds Rename selected and Remove selected away until needed. Traffic setup retains an existing attempt; Return to exercise restores it without applying setup edits. Create session explicitly confirms replacement of the current exercise and PIN. QGH imports create an independent entry with a unique name. Legacy QGH setups above 2 aircraft remain stored and exportable but cannot Load/Import. Restart after review retries the initial roster. Libraries keep starting setups on this browser/device, separate from live attempt recovery; new live sessions have independent PINs/admissions and saved setups contain no room tokens. If another window changes the device library, the list refreshes and the action stops; select the intended exercise again before saving. An unreadable device library is protected from overwrite; download a backup and recover it before replacing saved records. QGH/SRE/SRA Review → Download exercise setup exports the original aircraft and airspace from this attempt, even if you later edited another draft. Import it under Saved exercises to fill traffic setup, then Create session to reuse it. Restart Exercise restores that same original setup to the traffic form. In the paired debrief, choose Compare, Instructor or Controller on the shared replay timeline. Add a decision bookmark to revisit a timestamp. Procedural review shows Controller reports at replay time beside the instructor plot, and Decision bookmarks are included in the replay download.",
       "questions": [
         "How do I reuse an exercise?",
         "Can I test two students on the same setup?",
@@ -1806,8 +1797,8 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       "pages": [
         "instructor-entry"
       ],
-      "selector": "#exerciseConnection",
-      "title": "Choose the connection",
+      "selector": "#connectionHelp",
+      "title": "Use two windows on one PC",
       "entry": "connections",
       "brief": true
     },
@@ -1897,8 +1888,8 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       "pages": [
         "procedural"
       ],
-      "selector": "#session-mode",
-      "title": "Choose where you train",
+      "selector": "#connection-help",
+      "title": "Pair on this PC",
       "entry": "connections"
     },
     {
@@ -1994,8 +1985,8 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
         "instructor",
         "student"
       ],
-      "selector": "#exerciseConnection",
-      "title": "Offline or online",
+      "selector": "#connectionHelp",
+      "title": "Keep both positions open",
       "entry": "connections"
     },
     {
@@ -2117,7 +2108,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
         "tactical"
       ],
       "selector": ".review-toolbar, .tactical-review-toolbar",
-      "title": "Review your exercise",
+      "title": "Review your track and replay the exercise",
       "entry": "review-controls"
     },
     {
@@ -2235,26 +2226,6 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     },
     {
       "pages": [
-        "procedural",
-        "instructor",
-        "student"
-      ],
-      "selector": ".ats-meeting-panel",
-      "title": "Voice and online debrief",
-      "entry": "meeting-room"
-    },
-    {
-      "pages": [
-        "procedural",
-        "instructor",
-        "student"
-      ],
-      "selector": ".ats-meeting-join",
-      "title": "Join Meet and share the review",
-      "entry": "meeting-debrief"
-    },
-    {
-      "pages": [
         "instructor"
       ],
       "selector": "#savedExercise",
@@ -2356,7 +2327,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
         "procedural"
       ],
       "selector": "#review-download-setup",
-      "title": "Download starting aircraft and airspace before leaving",
+      "title": "Save the original aircraft and airspace after review",
       "entry": "review-controls"
     },
     {

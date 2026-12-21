@@ -28,7 +28,7 @@ test('instructor setup contains all manual scenario inputs and lifecycle control
 test('instructor offers optional controller entry and second-display placement', () => {
   const page = html();
   assert.match(page, /same PC and browser profile/);
-  assert.match(page, /Open controller entry/);
+  assert.match(page, /Open controller window/);
   assert.doesNotMatch(page, /CREATE SESSION &amp; OPEN STUDENT DISPLAY/);
   assert.match(page, /Move to second display/);
   assert.match(page, /aria-live="polite"/);

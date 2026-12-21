@@ -31,7 +31,6 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
   <script defer src="suite-sensors.js"></script>
   <script defer src="meeting-room.js"></script>
   <script defer src="suite-session.js"></script>
-  <script defer src="suite-cloud.js"></script>
   <script defer src="scope-visuals.js"></script>
   <script defer src="suite-display.js"></script>
   <script defer src="suite-review.js"></script>
@@ -67,10 +66,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
           <div class="setup-preview"><strong id="setupTrafficType">QGH · 1 aircraft</strong><span id="setupPreview" role="status">101 · QTE 065 · 25 NM · HDG 225</span></div>
           <button class="primary-action" id="createSession" type="submit">Create session</button>
         </div>
-        <details class="setup-environment" id="setupConnectionFields"><summary>Connection · <span id="setupConnectionSummary">This device</span></summary>
-        <label>Exercise connection<select id="exerciseConnection" aria-describedby="connectionHelp"><option value="local">This device · offline / same PC</option><option value="online">Online room · different devices</option></select></label>
-        <p id="connectionHelp" class="connection-help">Offline: same PC and browser profile. Recommended: two monitors in Extend mode, with a separate student window. Online: different PCs with internet on both.</p>
-        </details>
+        <p id="connectionHelp" class="connection-help">Open the controller in a separate window on the same PC, using the same browser profile.</p>
         <label>Exercise family<select id="exerciseFamily" name="family">
           <option value="qgh">QGH / direction finding</option><option value="surveillance">Surveillance vectoring</option>
           <option value="sra">SRA · Surveillance radar approach</option>
@@ -128,7 +124,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
 
     <section class="active-workspace" id="activeWorkspace" tabindex="-1" hidden>
       <details class="session-drawer" id="sessionDrawer" open><summary>Session <span id="compactPin">—</span> · <span id="compactConnection">Waiting</span></summary><aside class="session-rail" aria-label="Session management">
-        <div class="session-card"><span>SESSION PIN</span><strong id="sessionPin">—— ——</strong><small id="sessionConnectionLabel">This device · same PC and browser profile</small><div class="session-card-actions"><button id="copyPin" type="button">Copy PIN</button><button id="openStudentDisplay" type="button">Open controller entry</button><button id="moveStudentDisplay" class="display-move-action" type="button">Move to second display</button></div><output id="studentDisplayStatus" class="display-status" aria-live="polite">Share the PIN on the paired entry page. Open a separate controller window only when needed.</output></div>
+        <div class="session-card"><span>SESSION PIN</span><strong id="sessionPin">—— ——</strong><small id="sessionConnectionLabel">This device · same PC and browser profile</small><div class="session-card-actions"><button id="copyPin" type="button">Copy PIN</button><button id="openStudentDisplay" type="button">Open controller window</button><button id="moveStudentDisplay" class="display-move-action" type="button">Move to second display</button></div><output id="studentDisplayStatus" class="display-status" aria-live="polite">Share the PIN on the paired entry page. Open a separate controller window only when needed.</output></div>
         <div class="student-card" id="studentCard"><span>CONTROLLER POSITION</span><strong id="studentStatus">WAITING TO JOIN</strong><p id="studentDetail">Enter this PIN in the dedicated Student Display, then request admission.</p><div class="button-pair"><button id="rejectStudent" type="button" hidden>Decline</button><button id="admitStudent" type="button" class="primary" hidden>Admit controller</button></div><button id="releaseStudent" type="button" hidden title="Pause the exercise and release the current student seat for a replacement window">Release controller seat</button></div>
         <div class="session-card" id="controllerVoiceSettings"><label for="controllerVoiceMode">Controller voice calls</label><select id="controllerVoiceMode" aria-describedby="controllerVoiceHelp"><option value="human" selected>Instructor handles calls</option><option value="automatic">Automatic pilot</option></select><small id="controllerVoiceHelp">Read the controller’s call in Aircraft &amp; radio and operate the aircraft.</small></div>
         <nav class="phase-list" aria-label="Exercise progress"><b class="active" data-phase="ready">1 · READY</b><b data-phase="running">2 · RUNNING</b><b data-phase="review">3 · REVIEW</b></nav>

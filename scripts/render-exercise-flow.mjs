@@ -10,10 +10,10 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
 
 const steps = [
   ['Traffic', 'Set the aircraft and starting conditions.'],
-  ['Airspace', 'Optional: load or customise the available chart.'],
+  ['Airspace', 'Load or customise a chart if needed.'],
   ['Create', 'Open the instructor exercise.'],
-  ['PIN · Admit · Ready', 'Join the controller and check readiness.'],
-  ['Start / Run', 'Conduct the exercise; Pause when needed.'],
+  ['PIN · Admit · Ready', 'Share the PIN, admit the controller and wait for Ready.'],
+  ['Start / Run', 'Conduct the exercise. Select Pause for a break.'],
   ['Terminate', 'Finish traffic and open the review.'],
   ['Review', 'Download the setup, then return Home.'],
 ];
@@ -22,5 +22,5 @@ const steps = [
 // SVG only connects the steps; it does not duplicate their accessible labels.
 export function renderExerciseFlow() {
   const connector = '<svg class="exercise-flow-connector" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M3 12h17m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  return `<section class="common-exercise-flow" aria-labelledby="exercise-flow-title"><h2 id="exercise-flow-title">Instructor exercise, at a glance</h2><ol class="exercise-flow-steps">${steps.map(([title, description], index) => `<li${index === 4 ? ' class="exercise-flow-conduct"' : ''}><span class="exercise-flow-number" aria-hidden="true">${index + 1}</span><strong>${title}</strong><p>${description}</p>${index < steps.length - 1 ? connector : ''}</li>`).join('')}</ol><div class="exercise-flow-notes"><p><strong>Controller connection:</strong> Instructor QGH, SRE/vectoring and SRA need an admitted controller who is Ready before Start. Local Procedural can run without a controller; when one is admitted, wait for Ready before Run.</p><p><strong>Airspace and voice:</strong> Procedural has the full published and custom airspace editor. Instructor QGH/SRE/SRA keeps its own airspace and radar setup. Google Meet is optional; use it for conversation and screen sharing if needed. Online rooms require internet on both devices. This device / offline uses the same PC and browser profile in separate windows.</p></div></section>`;
+  return `<section class="common-exercise-flow" aria-labelledby="exercise-flow-title"><h2 id="exercise-flow-title">Instructor exercise, at a glance</h2><ol class="exercise-flow-steps">${steps.map(([title, description], index) => `<li${index === 4 ? ' class="exercise-flow-conduct"' : ''}><span class="exercise-flow-number" aria-hidden="true">${index + 1}</span><strong>${title}</strong><p>${description}</p>${index < steps.length - 1 ? connector : ''}</li>`).join('')}</ol><div class="exercise-flow-notes"><p><strong>For paired exercises, open two windows on the same PC.</strong> Use the same browser profile and site address for both desks. Keep the instructor window open. Extend the desktop across two monitors if possible. Duplicate shows the instructor picture to the controller. Both windows share the keyboard and mouse.</p><p><strong>Before you start</strong>, check that the controller has joined and selected Ready. Instructor-led QGH, SRE/vectoring and SRA require a controller. You can run Procedural solo or wait for Ready if you admit a controller.</p><p>Use the Procedural airspace editor for published or custom charts. Instructor-led QGH, SRE/vectoring and SRA have their own airspace and radar setup.</p></div></section>`;
 }

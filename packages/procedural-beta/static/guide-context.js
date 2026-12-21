@@ -66,7 +66,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
         const get = id => visible(doc, id);
         if (get('orientationGate')) return answer('Rotate this device to landscape or use a wider display for the surveillance scope.', 'scope');
         if (get('studentEnded')) return answer('The instructor has ended the exercise. Your last picture is frozen. Select Leave session when the debrief is complete.', 'review');
-        if (get('joinPanel')) return answer('Use the same connection setting as the instructor. Enter their six-digit session PIN and select Request to join.', 'connection', get('joinPin'));
+        if (get('joinPanel')) return answer('Use a separate window in the instructor’s browser profile on the same PC. Enter their six-digit session PIN and select Request to join.', 'connection', get('joinPin'));
         if (get('waitingPanel')) return answer('Your request has been sent. The instructor must admit this position before you can press Ready.', 'session');
         if (get('readyPanel')) {
             const ready = get('studentReady');
@@ -87,8 +87,8 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
         const get = id => visible(doc, id);
         if (get('entry')) {
             if (get('return-desk')) return answer('Select Return to current exercise to reopen your desk.', 'procedural', get('return-desk'));
-            if (new URLSearchParams(doc.location?.search).get('position') === 'student') return answer('Enter your name and the instructor’s six-digit PIN, then select Request to join. Use the same connection as the instructor.', 'connection', get('student-name'));
-            return answer('Choose the connection for both positions. The instructor selects Set up starting traffic. The controller enters their name and the instructor’s six-digit PIN to request admission.', 'connection', get('session-mode'));
+            if (new URLSearchParams(doc.location?.search).get('position') === 'student') return answer('Enter your name and the instructor’s six-digit PIN, then select Request to join. Use the same PC and browser profile as the instructor.', 'connection', get('student-name'));
+            return answer('Use two windows on the same PC in one browser profile. The instructor selects Set up starting traffic. The controller enters their name and the instructor’s six-digit PIN to request admission.', 'connection', get('connection-help'));
         }
         if (get('setup')) {
             if (get('traffic-return-exercise')) return answer('Return to exercise reopens your current scope and keeps your traffic edits as a draft.', 'traffic', get('traffic-return-exercise'));
@@ -105,7 +105,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
         const role = get('role')?.textContent || '';
         const state = get('clock-state')?.textContent.trim();
         const connection = get('connection')?.textContent.trim();
-        if (/RECONNECTING|HOST UNAVAILABLE/.test(connection || '')) return answer('Your desk has lost contact with the exercise. Check that the instructor desk is open. For an online room, check the internet connection on both devices.', 'connection');
+        if (/RECONNECTING|HOST UNAVAILABLE/.test(connection || '')) return answer('Your desk has lost contact with the exercise. Check that the instructor desk is open. Keep both windows in the same browser profile on this PC.', 'connection');
         if (/STUDENT|CONTROLLER/i.test(role)) {
             if (state === 'ENDED') return answer('The instructor has ended this exercise. Your scope will show the end notice. Await the instructor’s debrief.', 'review');
             if (state === 'PAUSED') return answer('Aircraft movement is paused. The instructor selects Run to start or continue the exercise.', 'session');
@@ -144,7 +144,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
             if (doc.getElementById('activeWorkspace')) return instructor(doc);
             const joinPin = visible(doc, 'entryJoinPin');
             if (joinPin && (doc.location?.hash === '#controllerposition' || /\bjoin\b/.test(question))) {
-                return answer('Use the same connection as your instructor. Enter their six-digit PIN under Controller position, then select Request to join.', 'session', joinPin);
+                return answer('Open a separate window in the same browser profile on this PC. Enter their six-digit PIN under Controller position, then select Request to join.', 'session', joinPin);
             }
             const setup = visible(doc, 'openInstructorSetup');
             if (setup) return answer('For the instructor, select Open instructor setup to prepare traffic. For the controller, enter the instructor’s PIN under Controller position.', 'instructor', setup);

@@ -25,13 +25,6 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     return { x: cx + Math.sin(angle) * radius, y: cy - Math.cos(angle) * radius };
   }
 
-  function labelAlignment(bearing) {
-    const eastWest = Math.sin(radians(bearing));
-    if (eastWest > .22) return 'left';
-    if (eastWest < -.22) return 'right';
-    return 'center';
-  }
-
   function colourAt(color, progress) {
     const match = /^#?([0-9a-f]{6})$/i.exec(String(color || ''));
     if (!match) return '#007d7d';
@@ -72,13 +65,28 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     context.fill();
   }
 
-  function drawCourseLabel(context, cx, cy, distance, bearing, lines, color) {
+  function drawCourseLabel(context, cx, cy, distance, bearing, lines, color, width, height, other) {
     const point = pointOnBearing(cx, cy, distance, bearing);
     context.fillStyle = color;
     context.font = '600 11px IBM Plex Sans, Arial';
-    context.textAlign = labelAlignment(bearing);
+    context.textAlign = 'left';
     context.textBaseline = 'middle';
-    lines.forEach((line, index) => context.fillText(line, point.x, point.y + index * 14));
+    const w = Math.max(...lines.map(line => context.measureText(line).width));
+    const h = 14 * lines.length;
+    const gap = other ? 20 : 8;
+    const left = point.x + (point.x <= cx ? -w - gap : gap);
+    const x = viewport.zoom === 1 ? clamp(left, 6, width - w - 6) : left;
+    let y = point.y - h / 2;
+    // A chart edge can push a label back over its arrow. Offset it toward the centreline.
+    if (x !== left && !other) y += (point.y <= cy ? 1 : -1) * (h / 2 + 6);
+    // Reciprocal courses share a radial. Keep the two measured text blocks apart.
+    if (other && x < other.x + other.width + 4 && x + w + 4 > other.x &&
+        y < other.y + other.height + 4 && y + h + 4 > other.y) {
+      const above = other.y - h - 4, below = other.y + other.height + 4;
+      y = (above >= 4 && (y < other.y || below + h > height - 4)) ? above : below;
+    }
+    lines.forEach((line, index) => context.fillText(line, x, y + 7 + index * 14));
+    return { x, y, width: w, height: h };
   }
 
   function drawAircraft(context, x, y, heading, color, callsign, focused) {
@@ -398,7 +406,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       context.moveTo(cx, cy);
       context.lineTo(end.x, end.y);
       context.stroke();
-      const label = pointOnBearing(cx, cy, outerRadius + 17, cardinal.bearing);
+      const label = pointOnBearing(cx, cy, outerRadius + Math.min(17, height * .025), cardinal.bearing);
       context.fillStyle = reviewInk('#6b7a7d');
       context.font = '600 10px IBM Plex Sans, Arial';
       context.textAlign = 'center';
@@ -423,17 +431,19 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     const outboundStart = pointOnBearing(cx, cy, outerRadius * .14, outbound);
     const outboundEnd = pointOnBearing(cx, cy, outerRadius * .86, outbound);
     drawArrow(context, outboundStart, outboundEnd, reviewInk('#2d7b79'), 2);
-    drawCourseLabel(context, cx, cy, outerRadius * .72, outbound, [
-      `OUTBOUND ${padHeading(outbound)}°M`, 'AWAY FROM VDF'
-    ], reviewInk('#286967'));
+    const compact = width < 540;
+    const outboundText = [`OUTBOUND ${padHeading(outbound)}°M`];
+    if (!compact) outboundText.push('AWAY FROM VDF');
+    const outboundLabel = drawCourseLabel(context, cx, cy, outerRadius * .72, outbound,
+      outboundText, reviewInk('#286967'), width, height);
 
     const inboundStart = pointOnBearing(cx, cy, outerRadius * .9, finalRadial);
     const inboundEnd = pointOnBearing(cx, cy, outerRadius * .17, finalRadial);
     drawArrow(context, inboundStart, inboundEnd, reviewInk('#6b4b96'), 2);
-    drawCourseLabel(context, cx, cy, outerRadius * .74, finalRadial, [
-      `FINAL / INBOUND ${padHeading(cfg.inbound)}°M`,
-      `QDR ${padHeading(finalRadial)}°M · RADIAL FROM VDF`
-    ], reviewInk('#5b427f'));
+    const inboundLabel = drawCourseLabel(context, cx, cy, outerRadius * .74, finalRadial, [
+      `${compact ? 'INBOUND' : 'FINAL / INBOUND'} ${padHeading(cfg.inbound)}°M`,
+      `QDR ${padHeading(finalRadial)}°M${compact ? '' : ' · RADIAL FROM VDF'}`
+    ], reviewInk('#5b427f'), width, height, outboundLabel);
 
     if (window.ATCScopeVisuals?.drawRunwayStrip) {
       window.ATCScopeVisuals.drawRunwayStrip(context, { runwayHeadingDeg: Number(cfg.runway) || 0 }, (x, y) => [cx + x * scale, cy - y * scale], scale);
@@ -504,12 +514,15 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
         const count = modelCount(model, item), current = item.path[count - 1], previous = item.path[count - 2];
         const stepSeconds = window.QGHTacticalCore?.STEP_SECONDS || .25;
         const gs = previous && current ? Math.hypot(current.x - previous.x, current.y - previous.y) * 3600 / stepSeconds : null;
-        return { id: item.id, callsign: item.callsign, x, y, selected: focusedId === item.id, color: reviewInk(item.color || '#007d7d'),
-          details: [`${Math.round(item.level || 0)} FT  ${gs == null ? 'GS —' : `${Math.round(gs)} KT GS`}`, `${padHeading(heading)} H`] };
+        const details = [`${Math.round(item.level || 0)} FT  ${gs == null ? 'GS —' : `${Math.round(gs)} KT GS`}`];
+        if (model.procedure !== 'us') details.push(`${padHeading(heading)} H`);
+        return { id: item.id, callsign: item.callsign, x, y, selected: focusedId === item.id, color: reviewInk(item.color || '#007d7d'), details };
       });
       const labels = visuals.aircraftLabels(labelAircraft, { mode: model.labelMode, measure: text => context.measureText?.(text)?.width || text.length * 7 });
       visuals.drawAircraftLabels(context, visuals.placeAircraftLabels(labels, { width, height, aircraft: labelAircraft,
-        obstacles: [...visuals.overlayObstacles(canvas, { document, width, height }), { x: 15, y: 10, width: 180, height: focused ? 38 : 22 }] }),
+        obstacles: [outboundLabel, inboundLabel, { x: cx - 55, y: cy - 18, width: 130, height: 48 },
+          ...visuals.overlayObstacles(canvas, { document, width, height, selectors: '#tReplayElapsed' }),
+          { x: 15, y: 10, width: compact ? 110 : 180, height: focused ? 38 : 22 }] }),
         { background: reviewInk('#fffefa') });
     }
     return true;

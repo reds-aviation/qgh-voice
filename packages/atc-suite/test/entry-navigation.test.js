@@ -15,56 +15,47 @@ const vm = require('node:vm');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 
-function entry(search = '') {
+function entry(search = '', hash = '') {
   const nodes = new Map(), navigations = [];
   const node = id => {
-    if (!nodes.has(id)) nodes.set(id, { value: id === 'exerciseConnection' ? 'local' : '', valid: true,
+    if (!nodes.has(id)) nodes.set(id, { value: '', valid: true,
       events: {}, addEventListener(type, fn) { this.events[type] = fn; }, reportValidity() { return this.valid; } });
     return nodes.get(id);
   };
   vm.runInNewContext(readFileSync(join(__dirname, '../suite-entry.js'), 'utf8'), {
     document: { getElementById: node }, URL, URLSearchParams,
-    location: { href: 'https://example.test/instructor-led/index.html' + search, search, assign: url => navigations.push(url) }
+    location: { href: 'https://example.test/instructor-led/index.html' + search + hash, search, hash, assign: url => navigations.push(url) }
   });
   return { node, navigations };
 }
 
-test('entry keeps the connection on the instructor link and offers a single controller join action', () => {
-  const h = entry();
-  for (const mode of ['online', 'local']) {
-    h.node('exerciseConnection').value = mode;
-    h.node('exerciseConnection').events.change();
-    for (const [id, path] of [['openInstructorSetup', 'instructor.html']]) {
-      const url = new URL(h.node(id).href);
-      assert.equal(url.pathname, `/instructor-led/${path}`);
-      assert.equal(url.searchParams.get('connection'), mode);
-      assert.equal(url.searchParams.has('join'), false, 'opening the controller manually must not request admission');
-    }
-    assert.doesNotMatch(readFileSync(join(__dirname,'../index.html'),'utf8'), /openControllerPosition/);
+test('both desks and the portal offer one local connection without a room selector', () => {
+  for (const page of ['index.html', 'student.html', 'instructor.html']) {
+    const html = readFileSync(join(__dirname, '..', page), 'utf8');
+    assert.doesNotMatch(html, /exerciseConnection|Online room|suite-cloud\.js|openControllerPosition/i);
+    assert.match(html, /same browser profile/);
   }
-  h.node('exerciseConnection').value = 'online';
-  h.node('openInstructorSetup').events.click();
-  assert.equal(new URL(h.node('openInstructorSetup').href).searchParams.get('connection'), 'online');
-  for(const event of ['contextmenu','auxclick']){
-    h.node('exerciseConnection').value='online';
-    h.node('openInstructorSetup').events[event]();
-    assert.equal(new URL(h.node('openInstructorSetup').href).searchParams.get('connection'),'online');
+  for (const search of ['', '?connection=local', '?connection=online']) {
+    const h = entry(search);
+    const url = new URL(h.node('openInstructorSetup').href);
+    assert.equal(url.pathname, '/instructor-led/instructor.html');
+    assert.equal(url.search, '?connection=local');
+    assert.equal(h.navigations.length, 0);
   }
 });
 
-test('entry inline join carries the validated PIN and current connection through the established student page', () => {
-  const h = entry();
+test('entry inline join carries the validated PIN and a local connection through the established student page', () => {
+  const h = entry('?connection=online');
   h.node('entryJoinPin').value = '12x34567';
   h.node('entryJoinPin').events.input();
   assert.equal(h.node('entryJoinPin').value, '123456');
-  h.node('exerciseConnection').value = 'online';
   let prevented = false;
   h.node('entryJoinForm').events.submit({ preventDefault() { prevented = true; } });
   const url = new URL(h.navigations[0]);
   assert.equal(prevented, true);
   assert.equal(url.pathname, '/instructor-led/student.html');
   assert.equal(url.searchParams.get('pin'), '123456');
-  assert.equal(url.searchParams.get('connection'), 'online');
+  assert.equal(url.searchParams.get('connection'), 'local');
   assert.equal(url.searchParams.get('join'), '1');
   h.node('entryJoinForm').valid = false;
   h.node('entryJoinForm').events.submit({ preventDefault() {} });
@@ -94,7 +85,7 @@ function student(search, saved = {}, overrides = {}) {
 
 test('explicit local entry overrides a saved online preference and uses normal waiting-for-admission flow', () => {
   const h = student('?connection=local&pin=654321&join=1', { 'atc-suite-connection': 'online' });
-  assert.equal(h.node('exerciseConnection').value, 'local');
+  assert.equal(h.values.get('atc-suite-connection'), 'local');
   assert.equal(h.node('joinPin').value, '654321');
   assert.equal(h.requests.length, 1);
   assert.equal(h.requests[0].pin, '654321');
@@ -103,30 +94,28 @@ test('explicit local entry overrides a saved online preference and uses normal w
   assert.equal(h.node('studentWorkspace').hidden, true, 'PIN navigation cannot bypass instructor admission');
 });
 
-test('online entry routes the PIN through cloud preparation and plain PIN links only prefill', async () => {
+test('old online links return to the local portal without joining any exercise', () => {
   const h = student('?connection=online&pin=654321&join=1');
-  await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(h.remotePins, ['654321']);
-  assert.equal(h.requests.length, 1);
-  assert.equal(h.node('waitingPanel').hidden, false);
+  assert.deepEqual(h.remotePins, []);
+  assert.equal(h.requests.length, 0);
+  assert.equal(new URL(h.redirects[0]).hash, '#controllerposition');
   const manual = student('?connection=local&pin=654321');
-  assert.equal(new URL(manual.redirects[0]).searchParams.get('pin'),'654321');
+  assert.equal(new URL(manual.redirects[0]).hash, '#pin=654321');
   assert.equal(manual.requests.length, 0);
 });
 
 test('shared portal prefills an explicit window PIN without requesting or navigating',()=>{
-  const h=entry('?connection=online&pin=654321');
-  assert.equal(h.node('exerciseConnection').value,'online');
+  const h=entry('', '#pin=654321');
   assert.equal(h.node('entryJoinPin').value,'654321');
   assert.equal(h.navigations.length,0);
 });
 
-test('direct controller route returns to paired entry with mode, while saved-seat refresh still rejoins',()=>{
-  for(const [search,saved,mode] of [['',{},'local'],['?connection=online',{},'online'],['?connection=local',{'atc-suite-connection':'online'},'local']]){
+test('direct controller route returns to the cached entry page, while saved-seat refresh still rejoins',()=>{
+  for(const [search,saved] of [['',{}],['?connection=online',{}],['?connection=local',{'atc-suite-connection':'online'}]]){
     const h=student(search,saved),url=new URL(h.redirects[0]);
     assert.equal(url.pathname,'/instructor-led/index.html');
     assert.equal(url.hash,'#controllerposition');
-    assert.equal(url.searchParams.get('connection'),mode);
+    assert.equal(url.search,'');
     assert.equal(h.requests.length,0);
   }
   const recovered=student('',{'reds.atc-suite.last-pin':'654321','reds.atc-suite.seat.654321':JSON.stringify({sessionId:'session_12345678',clientId:'student_12345678',seatToken:'saved-token',revision:1})});
@@ -135,13 +124,13 @@ test('direct controller route returns to paired entry with mode, while saved-sea
   assert.equal(recovered.requests[0].pin,'654321');
 });
 
-test('malformed recovery or a different PIN/connection returns to entry without a join request',()=>{
+test('malformed recovery or an incompatible PIN returns to entry without a join request',()=>{
   const valid=JSON.stringify({sessionId:'session_12345678',clientId:'student_12345678',seatToken:'saved-token',revision:1});
-  for(const [search,seat] of [['','null'],['','{bad'],['','{}'],['',JSON.stringify({sessionId:'',clientId:'student_12345678',seatToken:'saved-token',revision:1})],['?pin=123456',valid],['?connection=local',valid]]){
-    const h=student(search,{'reds.atc-suite.last-pin':'654321','reds.atc-suite.seat.654321':seat,'atc-suite-connection':'online'});
+  for(const [search,seat] of [['','null'],['','{bad'],['','{}'],['',JSON.stringify({sessionId:'',clientId:'student_12345678',seatToken:'saved-token',revision:1})],['?pin=123456',valid],['?pin=654321',valid]]){
+    const h=student(search,{'reds.atc-suite.last-pin':'654321','reds.atc-suite.seat.654321':seat,'atc-suite-connection':'local'});
     assert.equal(h.requests.length,0);
     assert.equal(h.redirects.length,1);
-    if(search.includes('pin='))assert.equal(new URL(h.redirects[0]).searchParams.get('pin'),'123456');
+    if(search.includes('pin='))assert.equal(new URL(h.redirects[0]).hash,'#' + search.slice(1));
   }
 });
 
@@ -168,11 +157,13 @@ test('controller Logout follows admission attempts and hides again after an inva
  phase='rejected';assert.equal(h.shellOptions.hasAttempt(),false);
 });
 
-test('student Logout invalidates a pending online join and closes its late transport without requesting admission',async()=>{
- let finish,closed=0;const requested=[];
- const h=student('?connection=online&pin=654321&join=1',{},
- {ATCSuiteCloud:{prepareStudent:()=>new Promise(resolve=>{finish=resolve;})},ATCSuiteSession:{createStudentSession(options){requested.push(options);return {requestJoin:()=>true};}}});
- assert.equal(typeof finish,'function');assert.equal(h.shellOptions.hasAttempt(),false);h.shellOptions.onLogout();
- finish({transport:{close(){closed++;},start(){assert.fail('late logged-out transport started');}}});await new Promise(resolve=>setImmediate(resolve));
- assert.equal(closed,1);assert.equal(requested.length,0);assert.equal(h.values.has('reds.atc-suite.last-pin'),false);
+test('a saved online controller seat cannot initiate recovery with or without a local link', () => {
+  const saved = {'atc-suite-connection':'online', 'reds.atc-suite.last-pin':'654321',
+    'reds.atc-suite.seat.654321':JSON.stringify({sessionId:'session_12345678',clientId:'student_12345678',seatToken:'saved-token',revision:1})};
+  for (const search of ['', '?connection=local', '?connection=online']) {
+    const h = student(search, saved);
+    assert.equal(h.remotePins.length, 0);
+    assert.equal(h.requests.length, 0);
+    assert.equal(h.redirects.length, 1);
+  }
 });

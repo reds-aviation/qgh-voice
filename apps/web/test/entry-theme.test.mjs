@@ -37,9 +37,12 @@ test('shared entry rules follow the generated Pages theme on both training famil
       const homeTarget = page.includes('/') ? '../index.html' : './';
       const homeLabel = page.includes('/') ? 'ATS suite Home' : 'ATC Suite';
       const navigation = `<a id="home" href="${homeTarget}">${homeLabel}</a><a href="qgh.html">Change QGH type</a>`;
-      await writeFile(resolve(output,page),`<html><head>${legacyChrome}${entryStyle}<link rel="stylesheet" href="workspace.css"></head><body><main>${navigation}</main></body></html>`);
+      const exercisePicker = page === 'qgh.html' ? '<span>SELECT QGH TYPE</span>' : '';
+      await writeFile(resolve(output,page),`<html><head>${legacyChrome}${entryStyle}<link rel="stylesheet" href="workspace.css"></head><body><main>${navigation}${exercisePicker}</main></body></html>`);
     }
     await buildEntryTheme(output,source,'2026.10.07.1');
+    const picker = await readFile(resolve(output,'qgh.html'),'utf8');
+    assert.match(picker, /<span>INDIVIDUAL PRACTICE<\/span>/, 'the picker covers both Single and Tactical QGH');
     for (const page of entryPages) {
       const html = await readFile(resolve(output,page),'utf8');
       assert.equal((html.match(/href="suite-entry\.css/g)||[]).length,1,`${page}: one shared entry stylesheet`);

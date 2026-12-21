@@ -218,6 +218,7 @@ test('the local desk and PIN join links reopen only their unpersonalised page sh
     harness.handlers.get('fetch')({request: {url: scope + path, method: 'GET', mode}, respondWith: reply => { result = reply; }});
     return result ? (await result).text() : null;
   }
+  assert.equal(await navigation('index.html#pin=012345'), 'offline desk');
   assert.equal(await navigation('instructor.html?connection=local'), 'offline desk');
   assert.equal(await navigation('student.html?pin=012345&join=1&connection=local'), 'offline desk');
   for (const path of [
@@ -226,7 +227,7 @@ test('the local desk and PIN join links reopen only their unpersonalised page sh
     'student.html?connection=local&connection=local&pin=123456&join=1', 'student.html?connection=local&pin=123456&join=1&extra=1'
   ]) assert.equal(await navigation(path), null, path);
   assert.equal(await navigation('instructor.html?connection=local', 'cors'), null);
-  assert.deepEqual(harness.calls.match, [scope + 'instructor.html', scope + 'student.html']);
+  assert.deepEqual(harness.calls.match, [scope + 'index.html', scope + 'instructor.html', scope + 'student.html']);
 });
 
 test('installed instructor manifest revalidates online while normal assets stay cached', async () => {

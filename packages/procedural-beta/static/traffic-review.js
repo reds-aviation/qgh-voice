@@ -44,6 +44,10 @@ const eventLabels = {
 };
 
 function eventLabel(event) {
+  if (event.kind === 'clearance' || event.kind === 'pilot-readback') {
+    const label = event.kind === 'clearance' ? 'Clearance' : 'Pilot readback';
+    return event.text ? `${label} · ${event.text}` : label;
+  }
   return eventLabels[event.kind] || event.text || event.kind.replaceAll('-', ' ');
 }
 

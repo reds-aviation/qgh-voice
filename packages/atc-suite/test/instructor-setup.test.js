@@ -80,13 +80,12 @@ test('a single runway heading drives aligned approaches, the preview and paired 
 
 test('legacy offset approaches survive import and stay separate until the instructor selects an aligned approach', async () => {
   const h = await instructorHarness(), { get, state } = h;
-  get('exerciseConnection').value = 'local';
   const data = { format: 'ats-simbox-instructor-exercise', version: 1, name: 'Offset approach',
     setup: [{ id: 'exerciseConnection', value: 'online' }, { id: 'exerciseFamily', value: 'sra' },
       { id: 'runwayOrientation', value: '150' }, { id: 'finalTrack', value: '0' }] };
   await h.importPreset({ target: { files: [{ size: 500, text: async () => JSON.stringify(data) }], value: '' } });
   assert.match(get('presetStatus').textContent, /Imported/);
-  assert.equal(get('exerciseConnection').value, 'local');
+  assert.equal(get('exerciseConnection'), null);
   assert.equal(get('customFinalTrack').checked, true);
   assert.equal(get('finalTrackField').hidden, false);
   get('runwayOrientation').value = '170';

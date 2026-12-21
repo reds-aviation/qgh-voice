@@ -134,7 +134,7 @@ test('failed configuration loading preserves written/offline content and leaves 
 
 test('the recorded course discloses current workflow differences before loading remote media',()=>{
   const h=harness();player.mount(h.document,h.win,player.configuration({...ready,recordingNote:sourceConfiguration.recordingNote},'1.0.0'));
-  const note=h.document.getElementById('suiteTutorialRecordingNote');assert.ok(note);assert.match(note.textContent,/recorded walkthrough/);assert.match(note.textContent,/Google Meet is optional/);
+  const note=h.document.getElementById('suiteTutorialRecordingNote');assert.ok(note);assert.match(note.textContent,/recorded walkthrough/);assert.match(note.textContent,/two windows on the same PC/);
   assert.equal(h.document.getElementById('suiteTutorialPlayer').nextElementSibling,note,'the update notice sits immediately below the video');
   assert.match(note.textContent,/some screens, button positions and setup steps may differ/);
   assert.match(note.textContent,/possibly for Version 2/);

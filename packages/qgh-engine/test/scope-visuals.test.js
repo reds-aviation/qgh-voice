@@ -180,6 +180,27 @@ function reviewHarness(filename, useHelper=true) {
 }
 
 for(const [filename,api] of [['workspace.js','QGHReview'],['tactical-workspace.js','QGHTacticalReview']]) {
+  test(`${filename} keeps reciprocal course labels apart on desktop and phone charts`, () => {
+    for (const [width, height] of [[800, 600], [338, 270], [280, 240]]) {
+      const h = reviewHarness(filename);
+      Object.assign(h.canvas, { clientWidth: width, clientHeight: height });
+      for (const outbound of [0, 90, 180, 270, 330, 333]) {
+        const cfg = { distance: 25, inbound: outbound === 333 ? 150 : (outbound + 180) % 360, outbound, runway: 150 };
+        const path = [{ x: 10, y: 10, heading: 90 }];
+        h.ctx.calls.length = 0;
+        h.window[api].draw(api === 'QGHReview' ? { cfg, path }
+          : { cfg, canvas: h.canvas, aircraft: [{ id: 'a', callsign: '101', path }] });
+        const labels = h.ctx.calls.filter(([method, text]) => method === 'fillText' && /^(OUTBOUND|AWAY FROM|(?:FINAL \/ )?INBOUND|QDR) /.test(text));
+        assert.equal(labels.length, width === 800 ? 4 : 3);
+        const boxes = labels.map(([, text, x, y]) => ({ x, y: y - 6, width: h.ctx.measureText(text).width, height: 12 }));
+        for (const [i, box] of boxes.entries()) {
+          assert.ok(box.x >= 0 && box.x + box.width <= width && box.y >= 0 && box.y + box.height <= height);
+          assert.ok(boxes.slice(0, i).every(previous => !Visuals.overlaps(box, previous, 0)), `${width}px, outbound ${outbound}°`);
+        }
+      }
+    }
+  });
+
   test(`${filename} repaints the same review at the current zoom when the appearance changes`, () => {
     const h = reviewHarness(filename);
     const cfg = { distance: 20, inbound: 230, outbound: 45, runway: 230 };
@@ -241,6 +262,20 @@ for(const [filename,api] of [['workspace.js','QGHReview'],['tactical-workspace.j
     assert.ok(h.ctx.calls.some(call=>call[0]==='moveTo'&&call[1]===0&&call[2]===-6));
   });
 }
+
+test('focused Tactical U/S review retains level and speed without disclosing the heading', () => {
+  const h = reviewHarness('tactical-workspace.js');
+  const cfg = { inbound: 225, outbound: 65, runway: 230 };
+  const path = [{ x: 10, y: 10, heading: 123 }, { x: 10 + 240 / 3600 * .25, y: 10, heading: 123 }];
+  for (const procedure of ['normal', 'us']) {
+    h.ctx.calls.length = 0;
+    h.window.QGHTacticalReview.draw({ cfg, procedure, canvas: h.canvas, focusedId: 'a',
+      aircraft: [{ id: 'a', callsign: 'FALCON 11', level: 6000, path }] });
+    const text = h.ctx.calls.filter(call => call[0] === 'fillText').map(call => call[1]);
+    assert.ok(text.includes('FALCON 11') && text.includes('6000 FT  240 KT GS'));
+    assert.equal(text.includes('123 H'), procedure === 'normal');
+  }
+});
 
 test('Tactical review speed tags use the replay segment ground speed, including formation, rather than final configured speed',()=>{
   const h=reviewHarness('tactical-workspace.js'),cfg={distance:20,inbound:230,outbound:45,runway:230};

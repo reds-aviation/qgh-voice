@@ -8,8 +8,5 @@ Contributor(s): None designated in this initial notice.
 No alternative licence is designated for this CPAL version. Historical MIT releases retain the permissions described in COPYRIGHT.md.
 */
 
-// Only the public project URL and publishable key belong here. Never a secret/service-role key.
-export const remoteConfig = Object.freeze({
-  url: 'https://yigmtmdrqpufdwvzswjd.supabase.co',
-  publishableKey: 'sb_publishable_nUzBKfTlKgjSAyglf4XV9Q_UHbDI1Pg',
-});
+// Compatibility export for previously installed clients. Pairing now stays on this PC.
+export const remoteConfig = Object.freeze({url:"",publishableKey:""});

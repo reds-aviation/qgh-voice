@@ -69,6 +69,27 @@ test('replay keeps configured measurements and command markers on the same top/s
   assert.equal(without.length,0,'events outside retained frame interval are omitted');
 });
 
+test('review distinguishes a clearance from the matching pilot readback at the same time', () => {
+  const h = domHarness('<html><body><section id="review"></section></body></html>');
+  vm.runInContext(source.replace(/^export /gm, '') + '\nglobalThis.makeReview=createTrafficReview;', h.context);
+  const review = h.context.makeReview(h.document.getElementById('review'));
+  const view = {exerciseId: 'turn', elapsed: 0, aircraft: [], alerts: []};
+  const text = '101, turning left.';
+  const events = [
+    {id: 'turn', elapsed: 5, kind: 'clearance', text},
+    {id: 'reply', elapsed: 5, kind: 'pilot-readback', text}
+  ];
+  review.record(view);
+  review.open({...view, elapsed: 10, terminated: true, events});
+  const buttons = [...h.document.querySelectorAll('.traffic-review-events button')];
+  assert.deepEqual(buttons.map(button => button.textContent), [
+    '00:00:05 · Clearance · 101, turning left.',
+    '00:00:05 · Pilot readback · 101, turning left.'
+  ]);
+  const saved = JSON.parse(h.context.sessionStorage.getItem('ats-procedural-replay'));
+  assert.deepEqual(saved.events.map(event => event.text), [text, text]);
+});
+
 test('stable measured cues record at scan spacing, while threshold transitions are captured immediately',()=>{
   assert.equal(module.reviewCueSeverity({kind:'criterion-measurement'}),'measurement');
   assert.equal(module.reviewCueSeverity({kind:'instructor-assessment'}),'assessment');

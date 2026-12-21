@@ -22,14 +22,6 @@ await mkdir(dirname(output), {recursive:true});
 await mkdir(output);
 await cp(source,resolve(output,'site'),{recursive:true,errorOnExist:true,force:false});
 for (const file of ['Start-ATC.cmd','serve.py','START-HERE.txt']) await cp(resolve(root,'packages/offline-kit',file),resolve(output,file));
-await writeFile(resolve(output,'site/procedural-beta/remote-config.js'),'// Standalone offline distribution: hosted online rooms are intentionally unavailable.\nexport const remoteConfig = Object.freeze({url:"",publishableKey:""});\n');
-await writeFile(resolve(output,'site/instructor-led/remote-config.js'),'export const remoteConfig = Object.freeze({url:"",publishableKey:""});\n');
-for(const page of ['index.html','procedural.html']) {
-  const path=resolve(output,'site/procedural-beta',page);
-  let html=await readFile(path,'utf8');
-  html=html.replace('Online room · different devices','Online room · unavailable in offline kit');
-  await writeFile(path,html);
-}
 const files=[];
 async function walk(directory) {
   for(const entry of await readdir(directory,{withFileTypes:true})) {

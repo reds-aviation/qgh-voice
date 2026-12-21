@@ -47,6 +47,11 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     let preparingCore = false;
     let preparingVoice = false;
     let voiceReady = false;
+    let coreCheck = 0;
+    let voiceCheck = 0;
+    const readyMessage = 'Exercises and the written guide are ready on this device.';
+    const prepareMessage = 'Choose Prepare exercises before going offline.';
+    const incompleteMessage = 'Preparation did not finish. Check your connection and storage, then try again.';
     const voiceAdapter = async () => {
       await import(new URL('offline-voice-engine.js', root).href);
       return globalThis.QGHOfflineVoiceEngine;
@@ -96,27 +101,39 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       } catch { return false; }
     }
 
-    async function refreshCore() {
+    async function refreshCore(incomplete = prepareMessage) {
+      const check = ++coreCheck;
       const [mainReady, instructorReady] = await Promise.all([isShellReady(root), isShellReady(instructorRoot)]);
-      if (preparingCore) return;
+      if (preparingCore || check !== coreCheck) return;
       mainStatus.textContent = mainReady ? 'Ready on this device' : 'Needs preparation';
       instructorStatus.textContent = instructorReady ? 'Ready on this device' : 'Needs preparation';
+      notice.textContent = mainReady && instructorReady ? readyMessage : incomplete;
     }
     async function refreshVoice() {
+      if (!window.caches || preparingVoice) return;
+      const check = ++voiceCheck;
+      let cached = false;
       try {
-        if (!preparingVoice && await caches.has('qgh-offline-voice-pack-v1')) {
-          voiceReady = await (await voiceAdapter()).hasCachedArchive();
-          voiceStatus.textContent = voiceReady ? 'Ready on this device' : 'Optional';
-          voiceButton.disabled = voiceReady;
+        if (await caches.has('qgh-offline-voice-pack-v1')) {
+          cached = await (await voiceAdapter()).hasCachedArchive();
         }
-      } catch { voiceStatus.textContent = 'Optional'; }
+      } catch { /* Treat inaccessible storage as an unconfirmed download. */ }
+      if (preparingVoice || check !== voiceCheck) return;
+      voiceReady = cached;
+      voiceStatus.textContent = voiceReady ? 'Ready on this device' : 'Optional';
+      voiceButton.disabled = voiceReady;
     }
 
     coreButton.disabled = false;
     voiceButton.disabled = !window.caches;
-    notice.textContent = 'Choose Prepare exercises before going offline.';
+    notice.textContent = 'Checking saved exercises…';
     void refreshCore();
-    if (window.caches) void refreshVoice();
+    void refreshVoice();
+    window.addEventListener('pageshow', event => {
+      if (!event.persisted) return;
+      if (!preparingCore) void refreshCore();
+      void refreshVoice();
+    });
 
     coreButton.addEventListener('click', async () => {
       if (preparingCore) return;
@@ -134,19 +151,20 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
         }
         const workers = await Promise.all([shellWorker(main), shellWorker(instructor)]);
         const ready = await Promise.all(workers.map(worker => shellStatus(worker, true)));
-        if (ready.every(Boolean)) notice.textContent = 'Exercises and the written guide are ready on this device.';
+        if (ready.every(Boolean)) notice.textContent = readyMessage;
         else throw new Error('Some offline exercises are missing');
       } catch {
-        notice.textContent = 'Preparation did not finish. Check your connection and storage, then try again.';
+        notice.textContent = incompleteMessage;
       } finally {
         preparingCore = false;
-        await refreshCore();
+        await refreshCore(incompleteMessage);
         coreButton.disabled = false;
       }
     });
 
     voiceButton.addEventListener('click', async () => {
       if (preparingVoice || voiceReady) return;
+      ++voiceCheck;
       preparingVoice = voiceButton.disabled = true;
       voiceStatus.textContent = 'Downloading…';
       let lastProgress = 0;

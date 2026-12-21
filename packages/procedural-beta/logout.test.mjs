@@ -79,8 +79,11 @@ test('a pending Procedural command cannot restore the logged-out desk or its pro
 test('a login completed after Logout cannot reopen the desk or unlock a newer pending login',async()=>{
   const h=adapterHarness(), first=deferred(), second=deferred(), replies=[first,second];
   h.entry();h.setRequest(()=>replies.shift().promise);
+  const join=h.document.getElementById('student-login');
   const opening=h.openSession('student');assert.equal(h.state().loginBusy,true);
+  assert.equal(join.disabled,true);
   await h.abortPendingLogin();
+  assert.equal(join.disabled,false);
   const newer=h.openSession('student');assert.equal(h.state().loginBusy,true);
   first.resolve({role:'student',token:'obsolete',csrf:'obsolete',workspace:'procedural'});await opening;
   assert.equal(h.state().session,null);assert.equal(h.state().loginBusy,true);
@@ -105,60 +108,100 @@ test('untouched Procedural entry and its pending join have no exercise Logout',a
   assert.equal(h.state().session,null);assert.equal(slot.hidden,true);
 });
 
-async function transportHarness() {
-  const h=domHarness(source('procedural.html')), calls=[], ports=[], createGate={current:null};
-  const roomId='11111111-1111-4111-8111-111111111111';
-  const projected={role:'student',exerciseId:'transport-exercise',available:true,running:false,environment:{map:{}},roster:[]};
-  const service={async call(action,id,payload={}){
-    calls.push({action,id,payload});
-    if(action==='create'&&createGate.current)return createGate.current.promise;
-    if(action==='join')return {id:'cloud-room',room:{status:'waiting'}};
-    if(['create','claim'].includes(action))return {id:'cloud-room',pin:'123456',sequence:0};
-    if(action==='poll')return {room:{status:'ready'},state:projected};
-    return {room:{pin:'123456',students:[]},commands:[]};
-  }};
+const roomId='11111111-1111-4111-8111-111111111111';
+async function transportHarness({search='',saved,lastRoom,legacyRoom,hold=false}={}) {
+  const h=domHarness(source('procedural.html')),ports=[],lookups=[],external=[];
+  h.context.location.search=search;
+  const store=h.context.sessionStorage;
+  if(saved)store.setItem(sessionKey,JSON.stringify(saved));
+  if(lastRoom)store.setItem(lastRoomKey,lastRoom);
+  if(legacyRoom)store.setItem('atc-cloud-room:'+legacyRoom,JSON.stringify({id:'old-room'}));
   class SharedWorker {
-    constructor(url){const port={messages:[],closed:false,start(){},close(){this.closed=true;},postMessage(message){
-      this.messages.push(message);if(!message.id)return;
-      const body=message.path==='session'?{token:'transport-token',csrf:'transport-csrf',role:JSON.parse(message.body).role,workspace:'procedural',roomId}
-        :message.path==='cloud-view'?projected:{};
-      this.onmessage?.({data:{id:message.id,status:200,body}});
-    }};this.port=port;ports.push(port);}
+    constructor(url) {
+      const port={url,messages:[],closed:false,start(){},close(){this.closed=true;},postMessage(message){
+        this.messages.push(message);
+        if(!message.id || hold)return;
+        const body=message.path==='session'?{token:'transport-token',csrf:'transport-csrf',role:JSON.parse(message.body).role,
+          workspace:'procedural',roomId:url.searchParams.get('room')}:{};
+        this.onmessage({data:{id:message.id,status:200,body}});
+      }};
+      this.port=port;ports.push(port);
+    }
   }
-  h.window.fetch=async()=>{throw new Error('No external request is permitted');};
+  h.window.fetch=async input=>{external.push(input);throw new Error('Unexpected network request');};
   Object.assign(h.window,{SharedWorker,WebAssembly:{},indexedDB:{}});
-  Object.assign(h.context,{SharedWorker,Response,Headers,remoteConfig:{},validRemoteConfig:()=>true,createRemoteService:()=>service,ProceduralRooms:{find:async()=>roomId},adapterImported:false});
-  vm.runInContext(source('meeting-room.js'),h.context);
-  vm.runInContext(source('remote-room.js').replace(/^import .*;\r?\n/gm,'').replace(/export /g,''),h.context);
+  Object.assign(h.context,{SharedWorker,Response,Headers,ProceduralRooms:{find:async pin=>{lookups.push(pin);return pin==='012345'?roomId:null;}},adapterImported:false});
   const client=source('browser-client.js').replace(/^import .*;\r?\n/gm,'').replace(/import\.meta\.url/g,JSON.stringify('https://example.test/qgh-voice/procedural-beta/browser-client.js'))
     .replace("await import('./procedural.js');",'adapterImported=true;');
   await vm.runInContext('(async()=>{'+client+'})()',h.context);
-  const login=role=>h.window.fetch('/api/procedural/session',{method:'POST',body:JSON.stringify({role,connection:'online',pin:'123456',name:'Controller'})});
-  return {...h,calls,ports,createGate,roomId,login};
+  assert.ok(h.context.adapterImported);
+  const login=(role,options={})=>h.window.fetch('/api/procedural/session',{method:'POST',body:JSON.stringify({role,pin:'012345',name:'Controller',...options})});
+  return {...h,store,ports,lookups,external,login};
 }
 
-for(const role of ['instructor','student'])test(`browser transport Logout disconnects ${role} without restoring current room progress or affecting saved exercises`,async()=>{
-  const h=await transportHarness();assert.equal((await h.login(role)).status,200);
-  const store=h.context.sessionStorage;store.setItem(sessionKey,'current session');store.setItem('ats-simbox-exercise-templates-v1','named exercise');
-  assert.equal(typeof h.context.ProceduralBrowserSession?.logout,'function');
-  await h.context.ProceduralBrowserSession.logout();await flush();
+for(const role of ['instructor','student'])test('browser transport Logout disconnects local '+role+' and retains saved exercises',async()=>{
+  const h=await transportHarness({search:'?connection=online'});
+  assert.equal(h.document.getElementById('session-mode'),null);
+  assert.match(h.document.getElementById('connection-help').textContent,/same PC and browser profile/);
+  assert.equal((await h.login(role)).status,200);
+  assert.equal(h.ports.length,1);
+  if(role==='student'){
+    assert.deepEqual(h.lookups,['012345']);
+    assert.equal(h.ports[0].url.searchParams.get('room'),roomId);
+  }else assert.equal(h.store.getItem(lastRoomKey),h.ports[0].url.searchParams.get('room'));
+  h.store.setItem(sessionKey,'current session');h.store.setItem('ats-simbox-exercise-templates-v1','named exercise');
+  await h.context.ProceduralBrowserSession.logout();
   assert.equal((await h.window.fetch('/api/procedural/state')).status,401);
-  for(const key of [sessionKey,lastRoomKey,`atc-cloud-room:${h.roomId}`])assert.equal(store.getItem(key),null,key);
-  assert.equal(store.getItem('ats-simbox-exercise-templates-v1'),'named exercise');
-  assert.equal(h.calls.filter(call=>call.action==='close').length,role==='instructor'?1:0,'Only an instructor closes the online room');
-  for(const port of h.ports){assert.equal(port.closed,true);assert.ok(port.messages.some(message=>message.kind==='detach'));}
+  for(const key of [sessionKey,lastRoomKey])assert.equal(h.store.getItem(key),null,key);
+  assert.equal(h.store.getItem('ats-simbox-exercise-templates-v1'),'named exercise');
+  assert.equal(h.ports[0].closed,true);assert.ok(h.ports[0].messages.some(message=>message.kind==='detach'));
+  assert.deepEqual(h.external,[]);
 });
 
-test('Logout during online room creation prevents late activation or recovery keys and closes the obsolete instructor room',async()=>{
-  const h=await transportHarness(), pending=deferred();h.createGate.current=pending;
-  const opening=h.login('instructor');await flush();assert.equal(h.calls.at(-1).action,'create');
-  assert.equal(typeof h.context.ProceduralBrowserSession?.logout,'function');await h.context.ProceduralBrowserSession.logout();
-  pending.resolve({id:'obsolete-cloud-room',pin:'654321',sequence:0});
-  assert.equal((await opening).status,503);await flush();
+test('old links, saved remote sessions and remote room markers cannot start a remote desk',async()=>{
+  assert.doesNotMatch(source('browser-client.js'),/from ['"]\.\/remote-|openOnlineDesk|createRemoteRoom/);
+  for (const role of ['instructor','student']) {
+    const saved={role,token:'old',roomId,cloud:{id:'old-room'}};
+    const h=await transportHarness({saved,lastRoom:roomId,search:'?connection=online'});
+    assert.equal(h.store.getItem(sessionKey),null);
+    assert.equal(h.store.getItem(lastRoomKey),null);
+    assert.equal(h.document.getElementById('resume-local-exercise').hidden,true);
+    assert.equal((await h.login(role,{connection:'online'})).status,400);
+    assert.equal((await h.login('instructor',{resumeRoom:true})).status,403);
+    assert.equal((await h.login('student',{pin:'999999'})).status,403);
+    assert.equal(h.ports.length,0);
+    assert.deepEqual(h.external,[]);
+  }
+  const old=await transportHarness({lastRoom:roomId,legacyRoom:roomId});
+  assert.equal(old.store.getItem(lastRoomKey),null);
+  assert.equal(old.store.getItem('atc-cloud-room:'+roomId),null);
+  assert.equal(old.document.getElementById('resume-local-exercise').hidden,true);
+});
+
+test('local sessions and resumable instructor rooms survive reload, while controller invitations never inherit instructor access',async()=>{
+  const saved={role:'instructor',token:'local-token',roomId};
+  const h=await transportHarness({saved,lastRoom:roomId});
+  assert.equal(h.ports[0].url.searchParams.get('room'),roomId);
+  assert.equal((await h.window.fetch('/api/procedural/state')).status,200);
+  assert.equal((await h.window.fetch('/api/procedural/cloud-view')).status,404);
+  const resume=await transportHarness({lastRoom:roomId});
+  assert.equal(resume.document.getElementById('resume-local-exercise').hidden,false);
+  assert.equal((await resume.login('instructor',{resumeRoom:true})).status,200);
+  assert.equal(resume.ports[0].url.searchParams.get('room'),roomId);
+  const invitation=await transportHarness({saved,search:'?position=student&connection=online'});
+  assert.equal(invitation.store.getItem(sessionKey),null);
+  assert.equal(invitation.ports.length,0);
+});
+
+test('Logout while the local worker is opening prevents late activation and recovery keys',async()=>{
+  const h=await transportHarness({hold:true});
+  const opening=h.login('instructor');await flush();
+  await h.context.ProceduralBrowserSession.logout();
+  const port=h.ports[0];
+  port.onmessage({data:{id:port.messages[0].id,status:200,body:{role:'instructor',roomId}}});
+  assert.equal((await opening).status,503);
   assert.equal((await h.window.fetch('/api/procedural/state')).status,401);
-  assert.equal(h.context.sessionStorage.getItem(lastRoomKey),null);assert.equal(h.context.sessionStorage.getItem(`atc-cloud-room:${h.roomId}`),null);
-  assert.ok(h.calls.some(call=>call.action==='close'&&call.id==='obsolete-cloud-room'));
-  assert.equal(h.ports[0].closed,true);
+  assert.equal(h.store.getItem(lastRoomKey),null);assert.equal(port.closed,true);
 });
 
 test('starting traffic input hides Logout before movement; revisiting setup with exercise progress retains it',async()=>{

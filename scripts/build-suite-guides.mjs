@@ -33,7 +33,7 @@ const tracks = [
   {id:'procedural',label:'Procedural',note:'Aerodrome · Approach · Area control',href:'procedural-beta/',ids:['procedural-start','traffic-return-exercise','paired-controller-voice'],steps:[['Traffic','Set the starting aircraft'],['Create','Open the paused scope'],['Airspace','Published, draw or coordinates'],['Connect','Admit and Ready if paired'],['Run','Work the procedure'],['Review','Terminate, save and debrief']]}
 ];
 const reference = [
- ['connection','Connection & sessions',['session'],['connections','session','extended-screens','session-isolation','local-pin-recovery','online-recovery']],
+ ['connection','Connection & sessions',['session'],['connections','session','extended-screens','session-isolation','local-pin-recovery','local-recovery']],
  ['scope','Scope & display',[],['instructor-instrument-shelf','scope-tools','sweep','mobile-workspace','student-estimates','roster-mobile']],
  ['aircraft','Aircraft & radio',['controls','pilot','voice','exercise','approach'],['suite-turn','turn','instructor-turn','stop-turn','orbit','speed-level','instructor-speed-level','transmit','instructor-transmit','meeting-room','meeting-debrief','run-pause','exercise-time','training-time','approach-reference','pressure']],
  ['airspace','Airspace & files',['traffic'],['public-lfa-samples','reference-boundaries','custom-polygons','route-chart-details','saved-airspaces','saved-exercises','arp-upload','lfa-image-alignment','aircraft-limits']],
@@ -66,9 +66,7 @@ const joinSteps = [
   ['Instructor', 'Start / Run', 'Start after the controller is ready.']
 ];
 const joinDiagram = '<figure class="join-diagram" id="join-flow"><figcaption>Start a shared exercise</figcaption>'+
-  '<dl class="join-options"><div><dt>This device</dt><dd>Same PC, browser profile and site address. Open two windows.</dd></div>'+
-  '<div><dt>Online room</dt><dd>Two devices with internet. Use Google Meet if you need remote voice.</dd></div></dl>'+
-  '<p>Both positions select the same connection, then follow these steps.</p>'+
+  '<p>Use two windows on the same PC, in the same browser profile and at the same site address. In Session, select Open controller window to fill in the PIN.</p>'+
   '<ol>'+joinSteps.map(([role,title,detail])=>'<li><div><span>'+escape(role)+'</span><strong>'+escape(title)+'</strong></div><p>'+escape(detail)+'</p></li>').join('')+'</ol></figure>';
 const qghNotes = '<details class="guide-answer"><summary>Individual QGH: reports, orbit and formation</summary><div id="heading-passing"><h3>Report Heading Passing</h3>'+pointerList(['Arms a report when the aircraft crosses that heading; it does not assign a turn.','U/S Compass does not disclose actual heading.'])+'</div><div id="resume-normal"><h3>Resume Normal</h3>'+pointerList(['Requests an orbit exit onto the heading held before entry; watch the curved exit.'])+'</div><div id="stop-following-leader"><h3>Stop Following Leader</h3>'+pointerList(['Detaches the addressed Tactical follower; issue its subsequent instructions individually.'])+'</div><div id="continuous-listening"><h3>Continuous Listening</h3>'+pointerList(['Complete the call, then pause naturally. Recognition pauses while the pilot replies.','PTT takes priority for an interruption. Keep manual controls available.'])+'</div></details>';
 
@@ -90,12 +88,12 @@ export function renderCurrentGuide(topic, prefix = '', version = knowledge.revis
 
 const offlineSetup = `<section class="section" id="offline-preparation" aria-labelledby="offline-title">
   <h2 id="offline-title">Prepare for offline use</h2>
-  <p>While connected, save the exercises you want to use on this device. Online rooms still require internet.</p>
+  <p>While connected, save the exercises you want to use on this device. Pair both positions in separate windows on this PC.</p>
   <div class="guide-card offline-guide-card">
     <dl class="offline-guide-inventory">
       <div><dt>Individual QGH, Procedural and Training Guide</dt><dd id="offline-main-status">Not checked</dd></div>
       <div><dt>Instructor-led QGH, SRE, SRA and vectoring</dt><dd id="offline-instructor-status">Not checked</dd></div>
-      <div><dt>Speech recognition · about 45 MB</dt><dd id="offline-voice-status" role="status">Optional</dd></div>
+      <div><dt>Speech recognition · about 45 MB</dt><dd><span id="offline-voice-status" role="status">Optional</span></dd></div>
     </dl>
     <div class="action-row">
       <button id="offline-prepare-core" type="button" disabled>Prepare exercises</button>

@@ -20,13 +20,10 @@ import CommandReference from '../suite-command-reference.js';
 import Meeting from '../../procedural-beta/static/meeting-room.js';
 import {domHarness} from '../../procedural-beta/testing/dom-harness.mjs';
 
-const meetUrl = 'https://meet.google.com/abc-defg-hij';
-const otherUrl = 'https://meet.google.com/xyz-abcd-efg';
-
-function instructorHarness(online = false, sessionAdapter = Session, exerciseFamily = 'qgh') {
+function instructorHarness(exerciseFamily = 'qgh') {
   const h = domHarness(readFileSync(new URL('../instructor.html', import.meta.url), 'utf8'), '/instructor.html', 1280);
   Object.assign(h.context, {structuredClone, confirm:()=>true, ATCSuiteCore: Core, ATCSuiteSensors: Sensors,
-    ATCSuiteDisplay: Display, ATCSuiteSession: sessionAdapter, ATCSuiteCommandReference: CommandReference, ATCSuiteMeeting: Meeting});
+    ATCSuiteDisplay: Display, ATCSuiteSession: Session, ATCSuiteCommandReference: CommandReference, ATCSuiteMeeting: Meeting});
   let source = readFileSync(new URL('../suite-instructor.js', import.meta.url), 'utf8');
   source = source.slice(0, source.indexOf("  family.addEventListener('change'"))
     + '\n globalThis.fixture={state,updateAll,startExercise,pauseExercise,advanceBy,advanceWallElapsed,performInstructorAction,onSessionEvent,createSession,restoreAttempt,checkpoint,setScenarioInput(input){scenarioInput=()=>input;}};})();';
@@ -44,54 +41,25 @@ function instructorHarness(online = false, sessionAdapter = Session, exerciseFam
   state.session = {...host,
     publishObservation: (value, time) => host.publishObservation(JSON.parse(JSON.stringify(value)), time),
     updatePublicMetadata: (value, time, options) => host.updatePublicMetadata(JSON.parse(JSON.stringify(value)), time, options)};
-  if (online) state.cloudTransport = {connected: true};
   const student = Session.createStudentSession({pin: '123456', storage: h.context.localStorage, transportFactory});
   const get = id => h.document.getElementById(id);
-  const audio = h.document.querySelector('.ats-meeting-audio-check');
-  const acknowledge = () => {audio.checked = true; audio.dispatchEvent(new h.Event('change'));};
   const ready = () => {student.requestJoin(); state.session.admit(student.clientId); student.ready(); f.updateAll();};
-  const link = url => {state.session.setMeetingLink(url); state.meetingUrl = url; f.updateAll();};
   const close = () => {student.close(); state.session.close();};
   f.updateAll();
-  return {...h, ...f, get, student, acknowledge, ready, link, close};
+  return {...h, ...f, get, student, ready, close};
 }
 
-test('host connection callbacks block startup during an outage and clear optional audio without requiring it after recovery', async () => {
-  const sessionAdapter = {...Session, createInstructorSession: options => {
-    const host = Session.createInstructorSession({...options, publicMetadata: JSON.parse(JSON.stringify(options.publicMetadata))});
-    return {...host,
-      publishObservation:(value,time)=>host.publishObservation(JSON.parse(JSON.stringify(value)),time),
-      updatePublicMetadata:(value,time,options)=>host.updatePublicMetadata(JSON.parse(JSON.stringify(value)),time,options)};
-  }};
-  const h = instructorHarness(false,sessionAdapter), hub = Session.createFakeTransportHub(), callbacks = [];
-  const channelName = 'host-callback-room';
-  h.context.ATCSuiteCloud = {prepareHost:async (_,callback) => {
-    callbacks.push(callback);
-    return {pin:'654321',sessionId:'host-callback-session',channelName,transport:{...hub.createTransport(channelName),connected:true,start(){},recoverySnapshot(){return {id:'host-callback-cloud'};}}};
-  }};
-  h.get('exerciseConnection').value = 'online'; h.get('scenarioForm').reportValidity = () => true;
-  h.setScenarioInput({exerciseFamily:'qgh',qghProcedure:'normal',callsign:'101',approachAircraft:'AC1',runwayOrientationDeg:230,finalTrackDeg:230,
-    aircraft:[{aircraftId:'AC1',callsign:'101',initialQteDeg:30,initialRangeNm:20,initialHeadingDeg:210,altitudeFt:10000,speedKt:240,rateDegPerSecond:3}]});
-  await h.createSession({preventDefault(){}});
-  assert.equal(callbacks.length,1);
-  const student = Session.createStudentSession({pin:'654321',transport:hub.createTransport(channelName),discovery:{pin:'654321',sessionId:'host-callback-session',channelName,expiresAt:Date.now()+60000}});
-  student.requestJoin(); h.state.session.admit(student.clientId); student.ready(); h.link(meetUrl); h.acknowledge();
-  assert.equal(h.get('startExercise').disabled,false);
-  h.state.cloudTransport.connected = false; callbacks[0]({connected:false,error:'brief outage'});
-  assert.equal(h.document.querySelector('.ats-meeting-audio-check').checked,false);
-  assert.equal(h.get('startExercise').disabled,true);
-  h.state.cloudTransport.connected = true; callbacks[0]({connected:true});
-  assert.equal(h.get('startExercise').disabled,false); assert.equal(h.startExercise(),true);
-  h.pauseExercise(); h.checkpoint(); h.state.session.detach();
-  await h.restoreAttempt(); assert.equal(callbacks.length,2); student.rejoin(); h.acknowledge();
-  assert.equal(h.get('pauseExercise').disabled,false);
-  callbacks[0]({connected:false,error:'obsolete callback'});
-  assert.equal(h.document.querySelector('.ats-meeting-audio-check').checked,true,'obsolete room callback is ignored');
-  h.state.cloudTransport.connected = false; callbacks[1]({connected:false,error:'brief restored outage'});
-  assert.equal(h.document.querySelector('.ats-meeting-audio-check').checked,false);
-  h.state.cloudTransport.connected = true; callbacks[1]({connected:true});
-  assert.equal(h.get('pauseExercise').disabled,false); assert.equal(h.pauseExercise(),true);
-  student.close(); h.close();
+test('the local session checklist and saved attempts have no remote controls or meeting state', () => {
+  const h = instructorHarness();
+  assert.equal(h.get('exerciseConnection'), null);
+  assert.equal(h.document.querySelector('.ats-meeting-panel'), null);
+  assert.equal(h.document.querySelector('.ats-meeting-audio-check'), null);
+  h.checkpoint();
+  const saved = JSON.parse(h.context.sessionStorage.getItem('atc-suite.instructor-attempt.v1'));
+  assert.ok(saved.protocol);
+  assert.equal(saved.cloud, undefined);
+  assert.equal(saved.meetingUrl, undefined);
+  h.close();
 });
 
 test('offline instructor Start and Resume still follow admission/Ready without a Meet prerequisite', () => {
@@ -108,18 +76,15 @@ test('offline instructor Start and Resume still follow admission/Ready without a
   h.close();
 });
 
-for (const exerciseFamily of ['qgh', 'surveillance', 'sra']) test(`online ${exerciseFamily} Start and Resume do not require a Meet link or audio acknowledgement`, () => {
-  const h = instructorHarness(true, Session, exerciseFamily);
+for (const exerciseFamily of ['qgh', 'surveillance', 'sra']) test(`local ${exerciseFamily} Start and Resume do not require a Meet link or audio acknowledgement`, () => {
+  const h = instructorHarness(exerciseFamily);
   assert.equal(h.startExercise(), false); assert.equal(h.get('startExercise').disabled, true, 'Admission/Ready are still required');
   h.ready(); assert.equal(h.get('startExercise').disabled, false);
   assert.match(h.get('startSetupStatus').textContent, /Controller Ready.*Select Start/);
-  assert.equal(h.document.querySelector('.ats-meeting-audio-check').disabled, true, 'No optional Meet link is shared');
   assert.equal(h.startExercise(), true);
   assert.equal(h.pauseExercise(), true);
   assert.match(h.get('startSetupStatus').textContent, /Select Resume to continue/);
-  h.link(otherUrl);
   assert.equal(h.get('pauseExercise').disabled, false);
-  assert.equal(h.document.querySelector('.ats-meeting-audio-check').checked, false);
   const before = h.state.simulation.simulationSeconds;
   const manual = h.performInstructorAction({action: 'advance'});
   assert.equal(manual.accepted, true); assert.equal(h.state.simulation.simulationSeconds, before + 60);
@@ -127,11 +92,8 @@ for (const exerciseFamily of ['qgh', 'surveillance', 'sra']) test(`online ${exer
   h.close();
 });
 
-test('a running aircraft tick and subsequent Resume stay independent of optional Meet drafts', () => {
-  const h = instructorHarness(true); h.ready(); h.link(meetUrl); h.acknowledge(); assert.equal(h.startExercise(), true);
-  const input = h.document.querySelector('.ats-meeting-panel input[type="url"]');
-  input.value = otherUrl; input.dispatchEvent(new h.Event('input'));
-  assert.equal(h.document.querySelector('.ats-meeting-audio-check').checked, false);
+test('a local instructor advances traffic and can pause and resume', () => {
+  const h = instructorHarness(); h.ready(); assert.equal(h.startExercise(), true);
   const before = h.state.simulation.simulationSeconds;
   h.advanceWallElapsed(.25);
   assert.equal(h.state.simulation.simulationSeconds, before + .25);
@@ -140,15 +102,13 @@ test('a running aircraft tick and subsequent Resume stay independent of optional
   h.close();
 });
 
-test('online disconnection still blocks Start, while controller rejoin can Resume without renewed optional audio', () => {
-  const h = instructorHarness(true); h.ready(); h.link(meetUrl); h.acknowledge();
-  h.state.cloudTransport.connected = false; h.updateAll();
+test('admission alone keeps Start disabled and a local controller can rejoin before Resume', () => {
+  const h = instructorHarness();
+  h.student.requestJoin(); h.state.session.admit(h.student.clientId); h.updateAll();
   assert.equal(h.get('startExercise').disabled, true); assert.equal(h.startExercise(), false);
-  assert.equal(h.document.querySelector('.ats-meeting-audio-check').checked, false);
-  h.state.cloudTransport.connected = true; h.updateAll();
+  h.student.ready(); h.updateAll();
   assert.equal(h.startExercise(), true);
   h.pauseExercise(); h.student.rejoin(); h.updateAll();
-  assert.equal(h.document.querySelector('.ats-meeting-audio-check').checked, false);
   assert.equal(h.pauseExercise(), true);
   h.close();
 });

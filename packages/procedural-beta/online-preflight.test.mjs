@@ -131,8 +131,13 @@ test('obsolete Save failures cannot overwrite current status or unlock a newer p
 
 const source = name => readFileSync(new URL('./static/' + name, import.meta.url), 'utf8');
 const gestures = await import('data:text/javascript;base64,' + Buffer.from(source('scope-interaction.js')).toString('base64'));
-function proceduralHarness(online = false, role = 'instructor') {
+function proceduralHarness(paired = false, role = 'instructor', invitationPin = '') {
   const h = domHarness(source('procedural.html'));
+  if (invitationPin) {
+    h.context.location.search = '?position=student&connection=online';
+    h.context.location.hash = '#pin=' + invitationPin;
+    h.window.history={replaceState(){h.context.location.hash='';}};
+  }
   Object.assign(h.context, {
     ATCSuiteMeeting: Meeting,
     ATCSuiteWorkspace: {bindShell(){},enter(){},createFocusMode:()=>({setExpanded(){},setPhase(){}})},
@@ -143,16 +148,16 @@ function proceduralHarness(online = false, role = 'instructor') {
     createMapWorkshop:()=>({}),alignmentBriefing:()=>'',createChartWorkshop:()=>({}),drawAreas(){},routeWindowOpen:()=>true,
     createExerciseSetupArchive:()=>({capture:async()=>{},downloadBundle:async()=>({})}),
     visibleSegment:()=>true,reserveLabel:()=>null,fitNavigation(){},approachReference:()=>[],resolveRouteFixIds:()=>[],
-    onlineFixture:online, roleFixture:role,
+    pairedFixture:paired, roleFixture:role,
   });
   vm.runInContext(source('procedural.js').replace(/^import .*;\r?\n/gm, '') + `
     globalThis.commands=[];globalThis.requests=[];
     command=async(type,payload)=>{commands.push({type,payload});if(type==='clock'&&payload.action==='resume')view.running=true;if(type==='clock'&&payload.action==='pause')view.running=false;};
     request=async(path,payload)=>{requests.push({path,payload});return {};};refresh=async()=>{};
-    session={role:roleFixture,...(onlineFixture?{cloud:{id:'room-a'}}:{})};stage='desk';exerciseConnectionAvailable=true;
-    room=roleFixture==='instructor'?{pin:'123456',students:onlineFixture?[{id:'controller',status:'ready'}]:[],meetingUrl:''}:{status:'admitted',meetingUrl:''};
+    session={role:roleFixture};stage='desk';exerciseConnectionAvailable=true;
+    room=roleFixture==='instructor'?{pin:'012345',students:pairedFixture?[{id:'controller',status:'ready'}]:[]}:{status:'admitted'};
     view={exerciseId:'preflight-test',available:true,running:false,terminated:false,elapsed:0,environment:{rangeNm:60},roster:[],aircraft:[],routes:[],fixes:[],areas:[]};
-    globalThis.fixture={startExercise,advanceMinute,renderClockControls,
+    globalThis.fixture={startExercise,advanceMinute,renderClockControls,renderRoom,
       lifecycleProbe({approve=true,fail=false}={}){
         render=()=>renderClockControls();confirm=()=>approve;
         command=async(type,payload)=>{commands.push({type,payload});if(fail)throw new Error('Replacement refused');if(type==='import')view={...view,...payload.scenario};if(type==='preset')view={...view,exerciseId:'sample-traffic',elapsed:0};if(type==='clock'&&payload.action==='resume')view.running=true;};
@@ -160,14 +165,12 @@ function proceduralHarness(online = false, role = 'instructor') {
       },
       state:()=>({startingTrafficRequired:session.startingTrafficRequired,exerciseId:view.exerciseId,elapsed:view.elapsed}),
       setStartingTrafficRequired(value){session.startingTrafficRequired=value;renderClockControls();},
-      setLink(url){room.meetingUrl=url;session.meetingUrl=url;renderMeeting();renderClockControls();},
       setRunning(value){view.running=value;renderClockControls();},
-      setConnection(value){exerciseConnectionAvailable=value;renderMeeting();renderClockControls();}
-    };renderMeeting();renderClockControls();
+      setStudentStatus(value){room.students[0].status=value;renderStartupChecklist();renderClockControls();}
+    };renderStartupChecklist();renderClockControls();
   `, h.context);
   const get = id => h.document.getElementById(id);
-  const acknowledge = () => {const input=h.document.querySelector('.ats-meeting-audio-check');input.checked=true;input.dispatchEvent(new h.Event('change'));};
-  return {...h, ...h.context.fixture, get, acknowledge};
+  return {...h, ...h.context.fixture, get};
 }
 
 test('fresh Procedural traffic drafts block Run and step, while applied starting traffic enables the existing offline startup', async () => {
@@ -206,39 +209,54 @@ test('loading optional sample traffic completes fresh-room traffic setup, while 
   }
 });
 
-test('Procedural Run/manual step work online without Meet, and exercise connection still controls startup', async () => {
-  const offline = proceduralHarness(); assert.equal(offline.get('resume').disabled, false);
-  assert.match(offline.document.querySelector('.ats-startup-checklist').textContent, /without a controller.*Run/);
-  assert.doesNotMatch(offline.document.querySelector('.ats-startup-checklist').textContent, /Done/);
-  await offline.startExercise(); assert.equal(offline.context.commands.length, 1);
-  assert.equal(offline.context.commands[0].payload.action, 'resume');
-  const h = proceduralHarness(true); assert.equal(h.get('resume').disabled, false);
-  assert.equal(h.document.querySelector('.ats-meeting-audio-check').disabled, true);
-  await h.startExercise();
-  assert.equal(h.context.commands[0].payload.action, 'resume');
-  h.setLink(secondUrl); h.setRunning(true);
-  assert.equal(h.get('pause').disabled, false); await h.get('pause').onclick();
-  assert.equal(h.context.commands.at(-1).payload.action, 'pause');
-  h.setRunning(false);
-  assert.equal(h.document.querySelector('.ats-meeting-audio-check').checked, false);
-  assert.equal(h.get('resume').disabled, false); await h.advanceMinute();
-  assert.equal(h.context.commands.at(-1).payload.action, 'step'); assert.equal(h.context.commands.at(-1).payload.seconds, 60);
-  h.setConnection(false); assert.equal(h.get('resume').disabled, true);
-  assert.equal(h.document.querySelector('.ats-meeting-audio-check').checked, false);
-  const commandCount = h.context.commands.length;
-  await assert.rejects(h.startExercise(), /Reconnect the online exercise/);
-  await assert.rejects(h.advanceMinute(), /Reconnect the online exercise/);
-  assert.equal(h.context.commands.length, commandCount);
-  h.setConnection(true); assert.equal(h.get('resume').disabled, false);
-  await h.startExercise(); assert.equal(h.context.commands.at(-1).payload.action, 'resume');
+test('controller shortcut opens one independent window and prefills only a valid local PIN', () => {
+  const host = proceduralHarness(), opens = [];
+  host.window.open = (...args) => { opens.push(args); return null; };
+  host.renderRoom();
+  const link = host.get('open-student');
+  assert.match(link.textContent,/Open controller window/);
+  for (let click=0;click<2;click++) {
+    const event = new host.Event('click',{cancelable:true});
+    link.dispatchEvent(event);
+    assert.ok(event.defaultPrevented);
+  }
+  assert.equal(opens.length,1);
+  assert.equal(opens[0][0],'procedural.html?position=student#pin=012345');
+  assert.match(opens[0][2],/noopener/);
+  for (const pin of ['012345','123','1234567','badpin']) {
+    const guest = proceduralHarness(false,'student',pin);
+    assert.equal(guest.get('student-pin').value,pin==='012345'?pin:'');
+    assert.equal(guest.get('student-name').value,'');
+    assert.equal(guest.get('student-name').required || guest.get('student-name').hasAttribute('required'),true);
+    assert.equal(guest.get('connection-help').parentElement.id,'controller-entry');
+    assert.equal(guest.get('session-mode'),null);
+    assert.equal(guest.context.requests.length,0);
+    if(pin==='012345')assert.equal(guest.context.location.hash,'');
+  }
 });
 
-test('Procedural student Ready stays available before a meeting link/audio check and hides instructor startup tools', async () => {
+test('Procedural supports solo Run and local pairing with separate admission and Ready', async () => {
+  const solo = proceduralHarness(); assert.equal(solo.get('resume').disabled, false);
+  assert.match(solo.document.querySelector('.ats-startup-checklist').textContent, /without a controller.*Run/);
+  assert.doesNotMatch(solo.document.querySelector('.ats-startup-checklist').textContent, /Done/);
+  await solo.startExercise(); assert.equal(solo.context.commands[0].payload.action, 'resume');
+  const h = proceduralHarness(true); h.setStudentStatus('admitted');
+  assert.equal(h.get('resume').disabled, true);
+  await assert.rejects(h.startExercise(),/Ready/);
+  assert.equal(h.context.commands.length,0);
+  h.setStudentStatus('ready');assert.equal(h.get('resume').disabled, false);
+  await h.startExercise(); assert.equal(h.context.commands[0].payload.action, 'resume');
+  h.setRunning(true); assert.equal(h.get('pause').disabled, false); await h.get('pause').onclick();
+  assert.equal(h.context.commands.at(-1).payload.action, 'pause');
+  h.setRunning(false); await h.advanceMinute();
+  assert.equal(h.context.commands.at(-1).payload.action, 'step'); assert.equal(h.context.commands.at(-1).payload.seconds, 60);
+});
+
+test('Procedural student Ready stays available and hides instructor startup tools', async () => {
   const h = proceduralHarness(true, 'student');
   assert.equal(h.document.querySelector('.ats-startup-checklist').hidden, true);
   assert.equal(h.get('start-setup-status').hidden, true); assert.equal(h.get('open-start-setup').hidden, true);
-  assert.equal(h.document.querySelector('.ats-meeting-form').hidden, true);
-  assert.equal(h.document.querySelector('.ats-meeting-audio-check').disabled, true);
+  assert.equal(h.document.querySelector('.ats-meeting-panel'), null);
   await h.get('student-ready').onclick();
   assert.equal(h.context.requests.length, 1); assert.equal(h.context.requests[0].path, '/api/procedural/room');
   assert.equal(h.context.requests[0].payload.action, 'ready'); assert.equal(h.context.commands.length, 0);

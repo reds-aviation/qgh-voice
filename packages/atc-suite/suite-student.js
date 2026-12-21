@@ -16,25 +16,23 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
   // or an existing seat recovery opens this protected controller route.
   try {
     const params = new URLSearchParams(location.search), pin = params.get('pin');
-    let recovery = false, savedMode = 'local';
+    let recovery = false;
     try {
       const savedPin = sessionStorage.getItem('reds.atc-suite.last-pin');
-      savedMode = sessionStorage.getItem('atc-suite-connection') === 'online' ? 'online' : 'local';
+      const localSeat = sessionStorage.getItem('atc-suite-connection') !== 'online';
       const seat = JSON.parse(sessionStorage.getItem(`reds.atc-suite.seat.${savedPin}`) || 'null');
-      const selectedMode = params.get('connection');
       recovery = /^\d{6}$/.test(savedPin || '') && seat
         && typeof seat.sessionId === 'string' && seat.sessionId.length > 0 && /^[A-Za-z0-9_-]{8,64}$/.test(seat.clientId || '')
         && typeof seat.seatToken === 'string' && seat.seatToken.length > 0 && seat.seatToken.length <= 64
         && Number.isSafeInteger(seat.revision) && seat.revision >= 0
-        && (!params.has('pin') || pin === savedPin)
-        && (!(selectedMode === 'local' || selectedMode === 'online') || selectedMode === savedMode);
+        && !params.has('pin')
+        && localSeat;
     } catch (_) { /* The shared entry remains usable without browser storage. */ }
-    if (!(params.get('join') === '1' && /^\d{6}$/.test(pin || '')) && !recovery) {
+    const local = !params.has('connection') || params.get('connection') === 'local';
+    const joining = params.get('join') === '1' && /^\d{6}$/.test(pin || '');
+    if (!local || (!joining && !recovery)) {
       const portal = new URL('index.html', location.href);
-      const mode = params.get('connection');
-      portal.searchParams.set('connection', mode === 'local' || mode === 'online' ? mode : savedMode);
-      if (/^\d{6}$/.test(pin || '')) portal.searchParams.set('pin', pin);
-      portal.hash = 'controllerposition';
+      portal.hash = local && /^\d{6}$/.test(pin || '') ? 'pin=' + pin : 'controllerposition';
       location.replace(portal.href);
       return;
     }
@@ -52,16 +50,14 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       heading.setAttribute?.('tabindex', '-1'); heading.focus?.({ preventScroll: true });
     }
   }
-  const state = { session: null, metadata: null, observation: null, simulationTime: 0, displayBearing: 'qdm', heartbeat: null, cloudTransport: null, joining: false,
+  const state = { session: null, metadata: null, observation: null, simulationTime: 0, displayBearing: 'qdm', heartbeat: null, joining: false,
     radarInspection: null, radarDrag: null, audioGeneration: 0, activeTransmission: null, renderedAt: null, pictureError: false,
     scopePan: { x: 0, y: 0 }, scopeDrag: null, plotting: null, observationReceivedAt: null,
-    loggingOut: false, voiceLinkLost: false, freshnessTimer: null, animationFrame: null };
-  let joinGeneration = 0;
+    loggingOut: false, freshnessTimer: null, animationFrame: null };
   const voiceContainer = byId('studentControllerVoice');
   function supportsControllerVoice() {
     return ['human', 'automatic'].includes(state.metadata?.controllerVoiceMode)
-      && ['qgh', 'sra', 'surveillance'].includes(state.metadata?.mode)
-      && (!state.cloudTransport || state.cloudTransport.controllerVoiceSupported === true);
+      && ['qgh', 'sra', 'surveillance'].includes(state.metadata?.mode);
   }
   const controllerVoice = globalThis.SuiteControllerVoice?.mount(voiceContainer, {
     context() {
@@ -70,14 +66,13 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
         key: state.metadata?.mode,
         exerciseId: seat?.sessionId,
         runKey: seat?.voiceWindowId,
-        enabled: Boolean(seat?.admitted && !state.loggingOut && !state.voiceLinkLost && !byId('studentWorkspace').hidden
+        enabled: Boolean(seat?.admitted && !state.loggingOut && !byId('studentWorkspace').hidden
           && supportsControllerVoice()
           && ['ready', 'running', 'paused'].includes(seat.state)),
         running: seat?.state === 'running' && Boolean(seat.voiceWindowId),
         mode: state.metadata?.controllerVoiceMode,
-        // The online relay accepts transcripts only. A local model hint may
-        // accompany a same-PC call; only use callsigns already on this desk.
-        allowModelHint: !state.cloudTransport,
+        // Limit local voice hints to callsigns already visible on this desk.
+        allowModelHint: true,
         callsigns: [...new Set([state.metadata?.callsign, state.metadata?.approachCallsign,
           state.observation?.callsign, ...currentRadarPlots().map(plot => plot.callsign)].filter(Boolean))]
       };
@@ -101,13 +96,6 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     shelf: byId('student-estimate-panel'), actions: byId('studentWorkspace')?.querySelector?.('.student-head'), onLogout: logout,
     hasAttempt: () => Boolean(state.session && state.session.snapshot().state !== 'rejected') });
   byId('studentEstimateScope').classList?.add?.('ats-scope-surface');
-  const meetingPanel = globalThis.ATCSuiteMeeting?.createPanel({ container: byId('readyPanel'), role: 'student' });
-  meetingPanel?.addShortcut(byId('studentWorkspace')?.querySelector('.student-head'));
-  function renderMeeting() {
-    const visible = ['readyPanel', 'studentWorkspace', 'studentEnded'].find(id => !byId(id).hidden);
-    if (visible) meetingPanel?.move(visible === 'studentWorkspace' ? byId('studentNavigation') : byId(visible));
-    meetingPanel?.update({ online: !!state.cloudTransport, role: 'student', meetingUrl: state.metadata?.meetingUrl || '', roomKey:state.session?.sessionId || '' });
-  }
 
   function show(id, { scroll = true } = {}) {
     document.body.classList.toggle('exercise-console', id === 'studentWorkspace');
@@ -116,7 +104,6 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     if (id === 'joinPanel') byId('studentNavigation').open = true;
     if (id !== 'studentWorkspace') document.body.classList.toggle('narrow-radar', false);
     if (entering && scroll) enterWorkspace(byId(id));
-    renderMeeting();
     refreshControllerVoice();
   }
 
@@ -134,8 +121,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       controllerVoice?.acknowledge(event);
     } else if (event.kind === 'admitted' || event.kind === 'rejoined') {
       controllerVoice?.reset();
-      meetingPanel?.resetVoice?.();
-      byId('studentReady').disabled = false; byId('studentReady').textContent = state.cloudTransport ? 'Ready — open my display' : 'READY';
+      byId('studentReady').disabled = false; byId('studentReady').textContent = 'READY';
       show('readyPanel'); byId('readyMode').textContent = modeLabel(state.metadata.mode);
       if (event.kind === 'rejoined') setPilotAudio(false);
     } else if (event.kind === 'join-rejected') {
@@ -169,7 +155,6 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       state.pictureError = true;
     } else if (event.kind === 'disconnected') {
       radarSweepClock?.hold();
-      meetingPanel?.resetVoice?.();
       setPilotAudio(false);
       byId('connectionState').textContent = 'DISCONNECTED'; byId('studentExerciseState').textContent = 'PICTURE FROZEN';
     } else if (event.kind === 'terminated') {
@@ -181,53 +166,45 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       } else show('studentEnded');
     }
     renderFreshness(snapshot);
-    renderMeeting();
     if (!['observation', 'host-heartbeat'].includes(event.kind)) refreshControllerVoice();
   }
 
-  async function requestJoin() {
+  function requestJoin() {
     if (state.loggingOut || state.joining) return;
     const pin = byId('joinPin').value.replace(/\D/g, '');
     if (!/^\d{6}$/.test(pin)) { byId('joinStatus').textContent = 'Enter all six digits.'; return; }
-    const generation = ++joinGeneration;
     state.joining = true; byId('joinSession').disabled = true;
     try {
-    controllerVoice?.reset(); state.voiceLinkLost = false;
-    state.session?.close();
-    const online = byId('exerciseConnection')?.value === 'online';
-    try { sessionStorage.setItem('atc-suite-connection', online ? 'online' : 'local'); } catch (_) {}
-    const cloud = online ? await globalThis.ATCSuiteCloud.prepareStudent(pin, Session, status => {
-      if (generation !== joinGeneration) return;
-      state.voiceLinkLost = !status.connected; refreshControllerVoice();
-      if (!status.connected) { meetingPanel?.resetVoice?.(); byId('connectionState').textContent = 'ONLINE LINK LOST'; byId('waitingMessage').textContent = status.error; }
-    }) : null;
-    if (generation !== joinGeneration) { cloud?.transport?.close(); return; }
-    state.cloudTransport = cloud?.transport || null;
-    state.metadata = null; renderMeeting();
-    state.session = Session.createStudentSession({ pin, storage: online ? undefined : localStorage, ...(cloud || {}),
-      recoveryStorage: typeof sessionStorage === 'undefined' ? undefined : sessionStorage,
-      transportFactory: channelName => Session.createLocalSessionTransport({ channelName }), onEvent: onSessionEvent });
-    try { sessionStorage.setItem('reds.atc-suite.last-pin', pin); } catch (_) {}
-    show('waitingPanel'); byId('waitingMessage').textContent = `Session ${pin.slice(0, 3)} ${pin.slice(3)} · waiting for admission.`;
-    if (state.session.requestJoin()) { /* Admission events determine the next panel. */ }
-    else { show('joinPanel'); byId('joinStatus').textContent = 'No active session matches that PIN. Check the selected connection mode.'; }
-    state.cloudTransport?.start();
-    } catch (error) { if (generation === joinGeneration) { state.cloudTransport?.close(); state.cloudTransport = null; show('joinPanel'); byId('joinStatus').textContent = error.message; } }
-    finally { if (generation === joinGeneration) { state.joining = false; byId('joinSession').disabled = false; } }
+      controllerVoice?.reset();
+      state.session?.close();
+      state.metadata = null;
+      state.session = Session.createStudentSession({ pin, storage: localStorage,
+        recoveryStorage: typeof sessionStorage === 'undefined' ? undefined : sessionStorage,
+        transportFactory: channelName => Session.createLocalSessionTransport({ channelName }), onEvent: onSessionEvent });
+      try {
+        sessionStorage.setItem('atc-suite-connection', 'local');
+        sessionStorage.setItem('reds.atc-suite.last-pin', pin);
+      } catch (_) { /* Admission still works without tab recovery. */ }
+      show('waitingPanel'); byId('waitingMessage').textContent = 'Session ' + pin.slice(0, 3) + ' ' + pin.slice(3) + ' · waiting for admission.';
+      if (!state.session.requestJoin()) {
+        show('joinPanel'); byId('joinStatus').textContent = 'Check the PIN and use the same PC and browser profile as the instructor.';
+      }
+    } catch (error) { show('joinPanel'); byId('joinStatus').textContent = error.message; }
+    finally { state.joining = false; byId('joinSession').disabled = false; }
   }
 
   function logout() {
-    ++joinGeneration; state.loggingOut = true; state.joining = false;
+    state.loggingOut = true; state.joining = false;
     controllerVoice?.reset();
     const snapshot = state.session?.snapshot?.(), pin = byId('joinPin').value.replace(/\D/g, '');
-    cancelPilotAudio(); meetingPanel?.resetVoice?.();
+    cancelPilotAudio();
     if (typeof clearInterval === 'function') { clearInterval(state.heartbeat); clearInterval(state.freshnessTimer); }
     if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(state.animationFrame);
     const drag = state.scopeDrag;
     if (drag) studentScopeCanvas().releasePointerCapture?.(drag.id);
     state.scopeDrag = null; state.radarDrag = null;
     state.plotting?.onPointerCancel?.({pointerId:drag?.id});
-    state.session?.close(); state.cloudTransport?.close(); state.session = null; state.cloudTransport = null;
+    state.session?.close(); state.session = null;
     state.metadata = null; state.observation = null; state.plotting = null;
     try {
       const savedPin = sessionStorage.getItem('reds.atc-suite.last-pin');
@@ -344,11 +321,6 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
 
   function renderFreshness(snapshot = state.session?.snapshot()) {
     if (!snapshot) return;
-    if (state.cloudTransport && !state.cloudTransport.connected) {
-      if (state.observation) { state.observation = null; cancelPilotAudio(); if (state.metadata?.mode === 'qgh') renderDf(); else if (state.metadata?.mode === 'par') renderPar(); else renderRadar(); }
-      byId('pictureFreshness').textContent = 'ONLINE LINK LOST · WAIT FOR RECONNECT';
-      byId('connectionState').textContent = 'DISCONNECTED'; return;
-    }
     const now = Date.now(), running = snapshot.state === 'running';
     const stale = value => value != null && now - value > 6500;
     let label = 'AWAITING PICTURE';
@@ -429,7 +401,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     const chartLabels = drawRadarEnvironment(context, canvas, environment, scopePresentation.extendedCentreline, scopePresentation.lfa, ringLabelBoxes);
     if (state.metadata.mode === 'sra' && observation.overlays) drawSraReferences(context, canvas, observation.overlays, radius, environment, scopePresentation.descent, chartLabels);
     if (!reducedMotion() && Number.isFinite(observation.scanAngleDeg)) {
-      const running = state.session?.snapshot().state === 'running' && (!state.cloudTransport || state.cloudTransport.connected);
+      const running = state.session?.snapshot().state === 'running';
       globalThis.ATCSuiteDisplay?.drawRadarSweep(context, { cx, cy, radius,
         angleDeg: radarSweepClock?.angle(Date.now(), running) ?? observation.scanAngleDeg });
     }
@@ -1026,9 +998,6 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
   }
   try {
     const params = new URLSearchParams(location.search);
-    const selectedConnection = params.get('connection');
-    byId('exerciseConnection').value = selectedConnection === 'local' || selectedConnection === 'online'
-      ? selectedConnection : sessionStorage.getItem('atc-suite-connection') === 'online' ? 'online' : 'local';
     const requestedPin = params.get('pin');
     if (/^\d{6}$/.test(requestedPin || '')) {
       byId('joinPin').value = requestedPin;

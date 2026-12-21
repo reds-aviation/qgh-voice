@@ -40,7 +40,6 @@ export async function buildProceduralBeta(outputRoot) {
   }
   await copyFile(resolve(outputRoot,'procedural-beta/procedural.html'),resolve(outputRoot,'procedural-beta/index.html'));
   const landingRoot = resolve(root,'packages/site-landing');
-  await copyFile(resolve(source,'static/remote-config.js'), resolve(outputRoot,'instructor-led/remote-config.js'));
   const landingAssets = ['suite-landing.css','suite-landing-register.js','hero-radar.js','hero-airspace.webp','hero-airspace-760.webp','qgh-towers.webp','procedural-airspace.webp','aircraft-icon.webp','instructor-icon.webp','iaf-roundel.png','account.html'];
   for (const asset of landingAssets) await copyFile(resolve(landingRoot,asset),resolve(outputRoot,asset));
 
@@ -81,7 +80,6 @@ export async function buildProceduralBeta(outputRoot) {
   for (const page of ['index.html','instructor.html','student.html','training-guide.html']) {
     const path = resolve(outputRoot,'instructor-led',page);
     let html = await readFile(path,'utf8');
-    html = html.replace("connect-src 'self';", "connect-src 'self' https://yigmtmdrqpufdwvzswjd.supabase.co;");
     html = html.replaceAll('<span>REDS</span> ATC TRAINING SUITE','ATS SIM BOX')
       .replaceAll('REDS ATC TRAINING SUITE','ATS SIM BOX')
       .replaceAll('Reds ATC Training Suite','ATS SIM BOX')

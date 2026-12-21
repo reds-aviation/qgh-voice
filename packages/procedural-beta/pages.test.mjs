@@ -105,11 +105,13 @@ test('Pages package: guide links, assets, unique IDs and safe offline room route
   assert.equal(homeDocument.querySelector('#offline-preparation, #offline-prepare-core, #offline-prepare-voice'),null);
   assert.ok(homeDocument.getElementById('installWebApp'));
   const {document:qghLanding}=parseHTML(readFileSync(resolve(dist,'qgh.html'),'utf8'));
+  assert.equal(qghLanding.querySelector('h1#entryTitle')?.textContent, 'QGH');
   assert.ok(qghLanding.querySelector('.entry-header button#entryVoiceToggle[aria-expanded="false"][aria-controls="entryVoicePanel"]'));
   assert.ok(qghLanding.querySelector('.entry-app > #entryVoicePanel[hidden]'));
   assert.ok(guideDocument.querySelector('.section-nav a[href="#offline-preparation"]'));
   assert.ok(guideDocument.querySelector('#offline-preparation #offline-prepare-core'));
   assert.ok(guideDocument.querySelector('#offline-preparation #offline-prepare-voice'));
+  assert.ok(guideDocument.querySelector('.offline-guide-inventory dd > #offline-voice-status[role="status"]'));
   assert.ok(guideDocument.querySelector('#offline-preparation a[href="#demonstrations"]'));
   const guideScripts=[...guideDocument.querySelectorAll('script[src]')].map(script=>
     new URL(script.getAttribute('src'),base).pathname.split('/').at(-1));

@@ -179,7 +179,10 @@ function makeHarness() {
     alert: message => { throw new Error(`unexpected alert: ${message}`); },
     QGHCore: Core,
     QGHRadioSession: { ...Radio, createReceiver: options => Radio.createReceiver({ ...options, now: () => radioNow }) },
-    QGHReview: { draw: model => reviewModels.push(model) },
+    QGHReview: { draw(model) {
+      assert.ok(elements.analysis.classList.contains('active'), 'review canvas must be visible before it is measured');
+      reviewModels.push(model);
+    } },
     crypto: {
       getRandomValues(values) {
         randomState = (Math.imul(randomState, 1664525) + 1013904223) >>> 0;

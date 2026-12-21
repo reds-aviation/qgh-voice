@@ -143,12 +143,12 @@ const webInstructorGateway = `
         <!-- QGH_WEB_INSTRUCTOR_GATEWAY -->
         <nav class="entry-program-tabs" aria-label="Training route">
           <a class="entry-program-tab entry-program-tab--active" href="index.html" aria-current="page">INDIVIDUAL PRACTICE</a>
-          <a class="entry-program-tab" href="instructor-led/index.html">INSTRUCTOR-LED</a>
+          <a class="entry-program-tab" href="instructor-led/index.html">Switch to instructor-led training</a>
         </nav>
 `;
 
 const webInstructorGatewayNote = `
-        <p class="entry-training-note">Train with an instructor and controller in QGH, SRE/vectoring or SRA.</p>
+        <p class="entry-training-note">Practise on your own, then review the flight paths and command log.</p>
 `;
 
 function assertReplaced(html, target, replacement, pageName) {

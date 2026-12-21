@@ -35,7 +35,7 @@ export async function buildInstalledBrand(output, root) {
     const path = resolve(output, branch, 'manifest.webmanifest');
     const manifest = JSON.parse(await readFile(path, 'utf8'));
     manifest.name = manifest.short_name = 'ATS SIM BOX';
-    manifest.description = `${branch ? 'QGH, SRA and vectoring instructor' : 'QGH, Procedural, SRA and vectoring'} training. Offline: same PC and browser profile. Online: different devices with internet on both.`;
+    manifest.description = `${branch ? 'Instructor-led QGH, SRA and vectoring' : 'QGH, Procedural, SRA and vectoring'} training. For paired exercises, open two windows on the same PC using the same browser profile and site address.`;
     manifest.icons = [
       {src: `icons/${iconFiles.get('ats-simbox-192.png').name}`, sizes: '192x192', type: 'image/png', purpose: 'any'},
       {src: `icons/${iconFiles.get('ats-simbox-512.png').name}`, sizes: '512x512', type: 'image/png', purpose: 'any'},

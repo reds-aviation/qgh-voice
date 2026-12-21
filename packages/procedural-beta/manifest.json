@@ -4,13 +4,13 @@
   "files": [
     {
       "path": "static/procedural.html",
-      "bytes": 47574,
-      "sha256": "bb21ae66af308f356cbfa4bcf4a16cab8d3dad247008d4191538d859c0fca6a2"
+      "bytes": 47312,
+      "sha256": "bba5f12581114041db246aa0caef9239b2fd3dc144a38af23bdfd3d29416c718"
     },
     {
       "path": "static/procedural.js",
-      "bytes": 146505,
-      "sha256": "7865f18be67aa349917462972136a169d3665d04d5618ce7f080b10c0c0bbd37"
+      "bytes": 142900,
+      "sha256": "950e302dbbdf22c805dd0b3f80d3166965229b7a0a297c9ea094ab6e0ec1af23"
     },
     {
       "path": "static/procedural.css",
@@ -74,8 +74,8 @@
     },
     {
       "path": "static/procedural-guide.html",
-      "bytes": 37638,
-      "sha256": "87febf92723ff2c97bc2b309d12f75266d3513c0db59f6f61921069726d2941a"
+      "bytes": 37029,
+      "sha256": "925e5ecbd540a7764d293430a730576d8919aac651900128698c9b2b4d80c83f"
     },
     {
       "path": "static/style.css",
@@ -129,8 +129,8 @@
     },
     {
       "path": "static/browser-client.js",
-      "bytes": 12236,
-      "sha256": "1528b634cd1a3f2b7fdf343c9f5f67437786d1dcda21e674e05865b843ed9152"
+      "bytes": 8043,
+      "sha256": "7c69bcd782187f3af06cdc2d568248c30118e7a830819e1245f47a0dfabd2cab"
     },
     {
       "path": "static/procedural-engine.wasm",
@@ -219,8 +219,8 @@
     },
     {
       "path": "static/guide-knowledge.js",
-      "bytes": 150359,
-      "sha256": "3fecfa976d1a8a544ace8af814f197909dba43d01e0609fd6f065d069e7b0d3e"
+      "bytes": 145191,
+      "sha256": "213f96419a8cb784f6e5af55cb5e1253c52f1cfde6144a80dee7b6a5ac8a96f8"
     },
     {
       "path": "static/gyani-instructor.png",
@@ -239,8 +239,8 @@
     },
     {
       "path": "static/remote-config.js",
-      "bytes": 1483,
-      "sha256": "65e199a4e2f1825c0758697d579ed86d2519e1fa9abd8ddae6c5bdb5e0b419b4"
+      "bytes": 1378,
+      "sha256": "9ae8ac9dad17c6cf671c6673253ddaf06381133f18d22ae8cf9d4b30c8d916ce"
     },
     {
       "path": "static/remote-service.js",
@@ -259,8 +259,8 @@
     },
     {
       "path": "static/guide-context.js",
-      "bytes": 18244,
-      "sha256": "f3117457e7d2eeb02d0dac7065a1e2e8cee2fe04567838d34249a38fa02946de"
+      "bytes": 18307,
+      "sha256": "0a28da53ab952713050881192b98fa32415150823e15095ea746cc9d384ffc88"
     },
     {
       "path": "static/suite-tour.js",
@@ -319,8 +319,8 @@
     },
     {
       "path": "static/traffic-review.js",
-      "bytes": 20714,
-      "sha256": "c917fa96409b72abd5dee59b1ff0313bd22220b137adb85dae298f82d14afdbb"
+      "bytes": 20929,
+      "sha256": "d544be770f5ca065d351dbc9d15d9f284dfd79643738b615b62d02c0e945cc3a"
     },
     {
       "path": "static/workspace-shell.js",
@@ -344,8 +344,8 @@
     },
     {
       "path": "static/suite-entry.css",
-      "bytes": 11516,
-      "sha256": "a402ae0bb6fdf8a6c834cea8852328075276aa1f9ddcca8583b5dfd14727ed33"
+      "bytes": 11593,
+      "sha256": "e8a5c3c8a88c4f3fa9deefae4531a0ba45f123e50864098aea0d77bb0aa05c77"
     },
     {
       "path": "static/route-chart.js",

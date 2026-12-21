@@ -30,17 +30,16 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
   const TRAINING_TIME_RATES = Object.freeze([1, 5, 10]);
   const DEFAULT_TRAINING_TIME_RATE = 1;
   const state = {
-    simulation: null, session: null, sensor: null, radioDfSensor: null, radioDfOwner: null, review: null, sra: null, cloudTransport: null, creating: false,
+    simulation: null, session: null, sensor: null, radioDfSensor: null, radioDfOwner: null, review: null, sra: null, creating: false,
     running: false, accumulator: 0, trainingTimeRate: DEFAULT_TRAINING_TIME_RATE, previousFrame: null, readbackTimer: null,
     dfTimer: null, latestObservation: null, pendingClient: null, lastRenderedEvent: 0,
     lastRecordedObservation: null, rosterRows: [], transmission: null, scopeTransform: null,
     inspectedAircraftId: null, guideStep: 0, reviewTime: 0, reviewPlaying: false, reviewBookmark: null, clickTimer: null,
     studentWindow: null, studentWindowSessionId: null, previousTick: null, radioAudio: false, runtimeError: null, dirty: false,
     scopePan: { x: 0, y: 0 }, scopeDrag: null, lastRightClick: null, suppressClickUntil: 0,
-    initialScenario: null, initialSetup: null, restoreMessage: '', lastCheckpoint: 0, meetingUrl: '', loggingOut: false,
+    initialScenario: null, initialSetup: null, restoreMessage: '', lastCheckpoint: 0, loggingOut: false,
     heartbeatTimer: null, runtimeTimer: null, animationFrame: null, controllerVoiceMode: 'human'
   };
-  let attemptGeneration = 0;
   let publishedPicker = null, restoringPublishedPicker = false;
 
   const radioNow = () => performance.now() / 1000;
@@ -52,28 +51,17 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
   globalThis.ATCSuiteWorkspace?.bindShell?.({ root: byId('activeWorkspace'), scope: byId('instructorScope'),
     shelf: byId('instructorControlShelf'), actions: byId('instructorRunActions'), onLogout: logout,
     hasAttempt: () => Boolean(state.session && state.simulation && (!byId('activeWorkspace').hidden || state.running || state.simulation.simulationSeconds > 0 || state.simulation.terminated)) });
-  const meetingPanel = globalThis.ATCSuiteMeeting?.createPanel({
-    container: byId('sessionDrawer')?.querySelector('.session-rail'), role: 'instructor',
-    onReadinessChange: () => { if (state.simulation) updateAll(); },
-    onSave(url) {
-      if (!state.cloudTransport || !state.session?.setMeetingLink(url)) throw new Error('Open an active online exercise before sharing a meeting.');
-      state.meetingUrl = url; checkpoint(); renderMeeting();
-    }
-  });
-  meetingPanel?.addShortcut(byId('activeWorkspace')?.querySelector('.status-stack'));
-  meetingPanel?.addShortcut(byId('reviewScreen')?.querySelector('.workspace-head'));
   const startupChecklist = globalThis.ATCSuiteMeeting?.createStartupChecklist({container:byId('sessionDrawer')?.querySelector('.session-rail')});
   if (startupChecklist?.element) byId('studentCard').after?.(startupChecklist.element);
   function startupOptions() {
     const protocol = state.session?.snapshot?.(), admission = state.session?.recoverySnapshot?.()?.admitted;
-    return {online:!!state.cloudTransport,connected:!state.cloudTransport || state.cloudTransport.connected,
-      meetingUrl:state.meetingUrl,voiceReady:meetingPanel?.isVoiceReady?.() === true,
+    return {
       admitted:protocol ? !!protocol.admittedClientId : !!state.session,
       ready:admission ? admission.ready === true : protocol ? ['ready','running','paused'].includes(protocol.state) : !!state.session,
       disconnected:admission?.disconnected === true};
   }
   function startupStatus(options = startupOptions()) {
-    return globalThis.ATCSuiteMeeting?.startupReadiness?.(options) || {allowed:(!options.online || options.connected) && options.admitted && options.ready && !options.disconnected,reason:'Open Session: check the exercise connection, share the PIN, admit the controller and wait for Ready.'};
+    return globalThis.ATCSuiteMeeting?.startupReadiness?.(options) || {allowed:options.admitted && options.ready && !options.disconnected,reason:'Open Session, share the PIN, admit the controller and wait for Ready.'};
   }
   function openStartSetup() {
     const trigger = document.querySelector?.('.ats-tool-button[aria-controls="sessionDrawer"]');
@@ -85,14 +73,6 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     byId('commandStatus').textContent = status.reason; byId('startSetupStatus').textContent = status.reason;
     openStartSetup(); return false;
   }
-  function renderMeeting() {
-    if (state.cloudTransport && !state.cloudTransport.connected) meetingPanel?.resetVoice?.();
-    meetingPanel?.update({ online: !!state.cloudTransport, role: 'instructor', meetingUrl: state.meetingUrl,
-      roomKey:state.session?.sessionId || state.session?.snapshot?.()?.sessionId || '',
-      canEdit: !!state.session && !['review', 'terminated'].includes(state.simulation?.lifecycle) });
-    startupChecklist?.update(startupOptions());
-  }
-
   function presets() {
     try { const data = JSON.parse(localStorage.getItem(PRESETS_KEY) || '[]'); return Array.isArray(data) ? data.slice(0, 40) : []; } catch (_) { return []; }
   }
@@ -195,7 +175,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
   function loadPreset() {
     try {
       const item = selectedPreset(); checkPresetCapacity(item.setup);
-      restoreSetup(item.setup, { restoreConnection: false }); byId('savedExerciseName').value = item.name;
+      restoreSetup(item.setup); byId('savedExerciseName').value = item.name;
       byId('presetStatus').textContent = 'Loaded the original starting traffic. Create a session when ready.';
     } catch (error) { byId('presetStatus').textContent = error.message; }
   }
@@ -222,7 +202,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     if (!Array.isArray(input?.aircraft) || !input.aircraft.length) return null;
     const environment = input.radarEnvironment || {};
     const fields = {
-      exerciseConnection: state.cloudTransport ? 'online' : 'local', exerciseFamily: input.exerciseFamily,
+      exerciseFamily: input.exerciseFamily,
       procedureType: input.qghProcedure === 'us' ? 'us-compass' : 'normal', aircraftCount: input.aircraft.length,
       runwayOrientation: input.runwayOrientationDeg, finalTrack: input.finalTrackDeg,
       radarProfile: input.surveillanceProfile || 'primary', scanPreset: 15,
@@ -266,13 +246,14 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       const data = JSON.parse(await file.text());
       if (data.format !== 'ats-simbox-instructor-exercise' || data.version !== 1 || !Array.isArray(data.setup)) throw new Error('Use an exported ATS SIM BOX instructor exercise.');
       const allowed = new Set(captureSetup().map(item => item.id));
+      allowed.add('exerciseConnection'); // Older exports include this field. restoreSetup skips it.
       if (data.setup.some(item => !item || typeof item.id !== 'string' || !(allowed.has(item.id) || /^(callsign|squawk|radarReturn|aircraftType|initialBearing|initialRange|initialHeading|initialAltitude|initialSpeed|turnRate|verticalRate)-\d+$/.test(item.id)))) throw new Error('Exercise contains unsupported fields.');
       if (new Set(data.setup.map(item => item.id)).size !== data.setup.length) throw new Error('Exercise contains repeated fields.');
       checkPresetCapacity(data.setup);
       let name = String(data.name || 'Imported exercise').trim().slice(0, 48) || 'Imported exercise', suffix = 2;
       const base = name;
       while (presets().some(item => item.name?.toLowerCase() === name.toLowerCase())) name = `${base} imported ${suffix++}`;
-      changed = true; restoreSetup(data.setup, { restoreConnection: false }); Core.createState(scenarioInput()); byId('savedExerciseName').value = name;
+      changed = true; restoreSetup(data.setup); Core.createState(scenarioInput()); byId('savedExerciseName').value = name;
       persistPreset({ id: crypto.randomUUID(), name: presetName(), version: 1, setup: captureSetup() }, { add: true });
       byId('presetStatus').textContent = 'Imported as an independent saved exercise. Original entries are unchanged.';
     } catch (error) {
@@ -289,7 +270,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     })).filter(item => item.id);
   }
 
-  function restoreSetup(saved, { restoreConnection = true } = {}) {
+  function restoreSetup(saved) {
     if (!Array.isArray(saved)) return;
     if (byId('publishedAirspaceData')) byId('publishedAirspaceData').value = '';
     const savedFamily = saved.find(item => item.id === 'exerciseFamily');
@@ -298,7 +279,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     if (count) byId('aircraftCount').value = String(Math.max(1, Math.min(maxNewAircraft(), Number(count.value) || 1)));
     syncRoster();
     for (const item of saved) {
-      if (item.id === 'exerciseConnection' && !restoreConnection) continue;
+      if (item.id === 'exerciseConnection') continue;
       const node = byId(item.id);
       if (!node || !node.closest?.('#scenarioForm')) continue;
       if (item.id === 'exerciseFamily' && item.value === 'par') continue;
@@ -331,33 +312,25 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       for (const id of Object.keys(simulation.truthTrails)) simulation.truthTrails[id] = simulation.truthTrails[id].filter((item, index, rows) => index === rows.length - 1 || index === 0 || Math.floor(item.timestamp) !== Math.floor(rows[index - 1].timestamp));
       sessionStorage.setItem(RECOVERY_KEY, JSON.stringify({ version: 1, savedAt: Date.now(), setup: captureSetup(),
         simulation, initialScenario: state.initialScenario, initialSetup: state.initialSetup, review, reviewBookmark: state.reviewBookmark,
-        protocol: state.session?.recoverySnapshot?.(), cloud: state.cloudTransport?.recoverySnapshot?.(),
-        trainingTimeRate: state.trainingTimeRate, meetingUrl: state.meetingUrl, controllerVoiceMode: state.controllerVoiceMode }));
+        protocol: state.session?.recoverySnapshot?.(),
+        trainingTimeRate: state.trainingTimeRate, controllerVoiceMode: state.controllerVoiceMode }));
       state.lastCheckpoint = performance.now();
     } catch (_) { byId('recoveryStatus').textContent = 'Recovery storage full · save/export the scenario before leaving.'; }
   }
 
-  async function restoreAttempt() {
-    const generation = ++attemptGeneration;
+  function restoreAttempt() {
     let saved;
     try { restoreSetup(JSON.parse(sessionStorage.getItem(SETUP_KEY) || 'null')); saved = JSON.parse(sessionStorage.getItem(RECOVERY_KEY) || 'null'); } catch (_) { return; }
     if (saved?.version !== 1 || !saved.simulation?.scenario || !Array.isArray(saved.simulation.aircraftList) || !saved.protocol) return;
     try {
       restoreSetup(saved.setup);
+      // A legacy remote admission cannot become a local seat. Keep its traffic editable.
+      if (saved.cloud || Array.isArray(saved.setup) && saved.setup.some(item => item.id === 'exerciseConnection' && item.value === 'online')) {
+        byId('setupPreview').textContent = 'Starting traffic restored. Create a session on this PC for a new PIN.';
+        return;
+      }
       const review = saved.simulation.lifecycle === 'review';
       const simulation = Core.setLifecycle(saved.simulation, review ? 'review' : saved.protocol.admitted?.ready ? 'paused' : 'ready');
-      const cloud = saved.cloud ? await globalThis.ATCSuiteCloud.prepareHost(Session, status => {
-        if (generation !== attemptGeneration) return;
-        if (!status.connected) {
-          meetingPanel?.resetVoice?.();
-          setStudentDisplayStatus('ONLINE LINK LOST · retry connection, then resume.', 'attention');
-        }
-        state.dirty = true;
-        if (state.simulation) updateAll();
-      }, saved.cloud) : null;
-      // A new room or retry supersedes a slow online recovery. Its transport
-      // must never replace the current room, PIN or simulation after the await.
-      if (generation !== attemptGeneration) { cloud?.transport?.close(); return; }
       state.initialScenario = saved.initialScenario;
       state.initialSetup = saved.initialSetup || null;
       state.controllerVoiceMode = saved.controllerVoiceMode === 'automatic' ? 'automatic' : 'human';
@@ -369,10 +342,8 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       for (const entry of saved.review?.truth || []) state.review.recordTruth(entry);
       for (const entry of saved.review?.observations || []) state.review.recordObservation(entry.sensor, entry);
       for (const entry of saved.review?.events || []) state.review.recordEvent(entry);
-      state.cloudTransport = cloud?.transport || null;
-      state.meetingUrl = cloud ? globalThis.ATCSuiteMeeting.normalizeMeetUrl(saved.meetingUrl || '') : '';
       state.session = Session.createInstructorSession({ ...saved.protocol, recovery: saved.protocol,
-        publicMetadata: publicMetadataForSimulation(), storage: cloud ? undefined : localStorage, ...(cloud || {}),
+        publicMetadata: publicMetadataForSimulation(), storage: localStorage,
         transportFactory: channelName => Session.createLocalSessionTransport({ channelName }), onEvent: onSessionEvent, onControllerVoice: handleControllerVoice });
       if (review) state.session.terminate('exercise-terminated', state.simulation.simulationSeconds);
       setTrainingTimeRate(saved.trainingTimeRate);
@@ -383,12 +354,12 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       byId('commandStatus').textContent = review ? 'Review restored.' : 'ATTEMPT RESTORED · paused. Reconnect student, then Resume.';
       byId('studentStatus').textContent = 'RECONNECT STUDENT';
       byId('studentDetail').textContent = 'The same PIN and student seat are retained. Select Reconnect on the student display.';
-      byId('sessionConnectionLabel').textContent = cloud ? 'Online · internet on both devices' : 'Offline · same PC and browser profile · Extend displays';
-      collapseSetupControls(); updateAll(); renderMeeting();
+      byId('sessionConnectionLabel').textContent = 'Same PC and browser profile · Extend displays';
+      collapseSetupControls(); updateAll();
       enterWorkspace(byId(review ? 'reviewScreen' : 'activeWorkspace'));
       if (review) { state.reviewTime = state.simulation.simulationSeconds; byId('reviewScrub').max = String(state.reviewTime); renderReview(); }
-      state.cloudTransport?.start(); state.session.heartbeat(state.simulation.simulationSeconds);
-    } catch (error) { if (generation === attemptGeneration) byId('setupPreview').textContent = `Recovery unavailable: ${error.message}. Saved setup is retained.`; }
+      state.session.heartbeat(state.simulation.simulationSeconds);
+    } catch (error) { byId('setupPreview').textContent = `Recovery unavailable: ${error.message}. Saved setup is retained.`; }
   }
 
   function collapseSetupControls() {
@@ -423,7 +394,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     byId('activeWorkspace').hidden = review;
     byId('reviewScreen').hidden = !review;
     document.body.classList.add('exercise-console');
-    updateAll(); renderMeeting();
+    updateAll();
     if (review) renderReview();
     enterWorkspace(byId(review ? 'reviewScreen' : 'activeWorkspace'));
   }
@@ -431,12 +402,12 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
   function retryScenario() {
     const setup = originalSetup();
     if (setup) restoreSetup(setup);
-    ++attemptGeneration; state.creating = false;
+    state.creating = false;
     const submit = byId('scenarioForm').querySelector?.('[type="submit"]');
     if (submit) submit.disabled = false;
     state.running = false; finishTransmission();
-    state.session?.close(); state.cloudTransport?.close(); state.cloudTransport = null; state.session = null;
-    state.meetingUrl = ''; renderMeeting();
+    state.session?.close(); state.session = null;
+    startupChecklist?.update(startupOptions());
     state.simulation = null; state.sensor = null; state.latestObservation = null; state.lastRenderedEvent = 0;
     state.review = null; state.reviewPlaying = false; state.scopePan = { x: 0, y: 0 };
     try { sessionStorage.removeItem(RECOVERY_KEY); } catch (_) {}
@@ -447,27 +418,24 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     byId('setupPanel').scrollIntoView?.({ block: 'start' });
   }
 
-  async function logout() {
-    ++attemptGeneration; state.loggingOut = true; state.creating = false;
+  function logout() {
+    state.loggingOut = true; state.creating = false;
     state.running = false; state.reviewPlaying = false; state.dirty = false;
     clearTimeout(state.readbackTimer); clearTimeout(state.dfTimer); clearTimeout(state.clickTimer);
     if (typeof clearInterval === 'function') { clearInterval(state.heartbeatTimer); clearInterval(state.runtimeTimer); }
     if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(state.animationFrame);
     middleMouseStop?.cancel(); state.scopeDrag = null; state.transmission = null;
-    meetingPanel?.resetVoice?.();
-    const session = state.session, cloud = state.cloudTransport;
+    const session = state.session;
     try {
       session?.terminate?.('instructor-logout', state.simulation?.simulationSeconds || 0);
-      if (cloud?.sync) await cloud.sync();
     } finally {
-      session?.close(); cloud?.close(); state.session = null; state.cloudTransport = null;
-      state.simulation = null; state.sensor = null; state.review = null; state.meetingUrl = '';
+      session?.close(); state.session = null;
+      state.simulation = null; state.sensor = null; state.review = null;
       try { sessionStorage.removeItem(RECOVERY_KEY); sessionStorage.removeItem('atc-suite-host-auth'); } catch (_) {}
     }
   }
 
   function suspendExercise(message) {
-    if (state.cloudTransport) meetingPanel?.resetVoice?.();
     state.running = false; state.accumulator = 0;
     if (state.simulation?.lifecycle === 'running') {
       state.session.pause(state.simulation.simulationSeconds);
@@ -485,7 +453,6 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     const elapsed = state.previousTick == null ? 0 : Math.max(0, (timestamp - state.previousTick) / 1000);
     state.previousTick = timestamp;
     try {
-      if (state.running && state.cloudTransport && !state.cloudTransport.connected) suspendExercise('ONLINE LINK LOST · exercise paused. Reconnect, then select Resume.');
       if (state.running && elapsed > 2) suspendExercise('BROWSER SUSPENDED · exercise paused. Select Resume when ready.');
       else advanceWallElapsed(elapsed);
       if (state.transmission && radioNow() >= state.transmission.expiresAt) finishTransmission();
@@ -515,17 +482,17 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       setStudentDisplayStatus('CONTROLLER POSITION OPEN · use Request to join on the shared entry page, or move the window to a second display.');
       return { ok: true, reason: 'focused', window: state.studentWindow };
     }
-    const portal = `index.html?connection=${state.cloudTransport ? 'online' : 'local'}${/^\d{6}$/.test(state.session?.pin || '') ? `&pin=${state.session.pin}` : ''}#controllerposition`;
+    const portal = /^\d{6}$/.test(state.session?.pin || '') ? 'index.html#pin=' + state.session.pin : 'index.html#controllerposition';
     const opened = Display.openStudentWindow({ url: portal });
     if (!opened.ok) {
       setStudentDisplayStatus(opened.reason === 'popup-blocked'
-        ? 'POP-UP BLOCKED · allow pop-ups, then select Open controller entry.'
+        ? 'POP-UP BLOCKED · allow pop-ups, then select Open controller window.'
         : 'STUDENT DISPLAY COULD NOT OPEN SAFELY · reload this page and try again.', 'attention');
       return opened;
     }
     state.studentWindow = opened.window;
     state.studentWindowSessionId = sessionKey;
-    setStudentDisplayStatus('CONTROLLER ENTRY OPEN · the PIN is filled in. Select Request to join; admission and Ready are still required.');
+    setStudentDisplayStatus('CONTROLLER WINDOW OPEN · The PIN is filled in. Select Request to join, wait for admission and press Ready.');
     return opened;
   }
 
@@ -549,7 +516,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       setStudentDisplayStatus('STUDENT DISPLAY OPEN · allow window-placement access, then select this control again.', 'attention');
     } else if (result.reason === 'window-closed') {
       state.studentWindow = null;
-      setStudentDisplayStatus('STUDENT DISPLAY CLOSED · select Open / Move to reopen it.', 'attention');
+      setStudentDisplayStatus('STUDENT DISPLAY CLOSED · select Open controller window to reopen it.', 'attention');
     } else {
       setStudentDisplayStatus('STUDENT DISPLAY OPEN · automatic placement is unavailable; move it manually.');
     }
@@ -891,7 +858,6 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       ...(['surveillance', 'sra'].includes(input.exerciseFamily) ? { scanRpm: rpm, revisitSeconds: 60 / rpm, historyCount: 5 } : {}),
       ...(input.exerciseFamily === 'par' ? { parRefreshHz: Number(byId('parRefresh').value), historyCount: 3 } : {}),
       ...(input.radarEnvironment ? { radarEnvironment: input.radarEnvironment } : {}),
-      ...(state.cloudTransport ? { meetingUrl: state.meetingUrl } : {}),
       ...(['sra', 'par'].includes(input.exerciseFamily) && approachAircraft ? {
         approachSpeedKt: approachAircraft.speedKt, approachAircraftType: approachAircraft.aircraftType
       } : {})
@@ -918,7 +884,6 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       runwayOrientation: scenario.runwayOrientationDeg,
       finalTrack: scenario.finalTrackDeg
     };
-    if (state.cloudTransport) metadata.meetingUrl = state.meetingUrl;
     if (['surveillance', 'sra'].includes(mode)) {
       metadata.scanRpm = 15;
       metadata.revisitSeconds = 4;
@@ -1007,7 +972,6 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
   function onSessionEvent(event) {
     if (state.loggingOut) return;
     const snapshot = event.snapshot;
-    if (['student-admitted','student-disconnected','student-rejoined'].includes(event.kind)) meetingPanel?.resetVoice?.();
     if (event.kind === 'pilot-playback' && event.transmissionId === state.transmission?.id) {
       if (event.phase === 'started' && !state.transmission.audioStarted) {
         state.transmission.audioStarted = true; state.transmission.expiresAt = radioNow() + 30;
@@ -1028,7 +992,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       byId('admitStudent').hidden = true; byId('rejectStudent').hidden = true;
     } else if (event.kind === 'student-ready') {
       byId('studentStatus').textContent = 'POSITION READY';
-      byId('studentDetail').textContent = 'Controller Ready. The exercise can now start. Google Meet is optional for voice.';
+      byId('studentDetail').textContent = 'Controller Ready. The exercise can now start.';
       byId('startExercise').disabled = !startupStatus().allowed;
     } else if (event.kind === 'student-disconnected') {
       byId('studentStatus').textContent = 'POSITION DISCONNECTED';
@@ -1043,39 +1007,22 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     state.dirty = true;
   }
 
-  async function createSession(event) {
+  function createSession(event) {
     event.preventDefault();
     if (state.loggingOut || state.creating || !byId('scenarioForm').reportValidity()) return;
     if (state.session && !confirm('Create a new exercise with this starting traffic? This replaces the current exercise and its PIN. Return to exercise to keep the current attempt.')) return;
-    const previousGeneration = attemptGeneration, previousSession = state.session;
-    const generation = ++attemptGeneration;
-    let cloud = null, committed = false;
     state.creating = true;
     const submit = byId('scenarioForm').querySelector('[type="submit"]');
     if (submit) submit.disabled = true;
     try {
       const input = scenarioInput(), initialSetup = captureSetup();
       const simulation = Core.setLifecycle(Core.createState(input), 'ready'), sensor = createSensor(input), sra = createSraReferences(input);
-      const online = byId('exerciseConnection')?.value === 'online';
-      cloud = online ? await globalThis.ATCSuiteCloud.prepareHost(Session, status => {
-        if (generation !== attemptGeneration) return;
-        if (!status.connected) {
-          meetingPanel?.resetVoice?.();
-          setStudentDisplayStatus('ONLINE LINK · ' + status.error, 'attention');
-          if (state.running) suspendExercise('ONLINE LINK LOST · exercise paused. Select Resume after reconnection.');
-        }
-        state.dirty = true;
-        if (state.simulation) updateAll();
-      }) : null;
-      if (generation !== attemptGeneration) { cloud?.transport?.close(); return; }
       const nextSession = Session.createInstructorSession({
-        publicMetadata: publicMetadata(input), storage: online ? undefined : localStorage,
-        ...(cloud || {}),
+        publicMetadata: publicMetadata(input), storage: localStorage,
         transportFactory: channelName => Session.createLocalSessionTransport({ channelName }),
         onEvent: onSessionEvent, onControllerVoice: handleControllerVoice
       });
-      finishTransmission(); state.session?.close(); state.cloudTransport?.close();
-      state.cloudTransport = cloud?.transport || null; state.meetingUrl = '';
+      finishTransmission(); state.session?.close();
       state.initialScenario = structuredClone(input); state.initialSetup = initialSetup;
       state.simulation = simulation; state.sensor = sensor; state.sra = sra;
       state.latestObservation = null; state.lastRecordedObservation = null; state.lastRenderedEvent = 0;
@@ -1083,7 +1030,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       state.review = Sensors.createReviewTimeline(); state.review.recordTruth(truthForReview());
       state.reviewBookmark = null;
       byId('reviewPerspective').value = 'compare';
-      state.session = nextSession; committed = true;
+      state.session = nextSession;
       state.controllerVoiceMode = 'human';
       byId('controllerVoiceHeard').hidden = true;
       resetTrainingTimeRate(input.exerciseFamily);
@@ -1094,7 +1041,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       byId('admitStudent').hidden = true; byId('rejectStudent').hidden = true;
       byId('pauseExercise').textContent = 'PAUSE';
       byId('sessionPin').textContent = state.session.pin.replace(/(\d{3})(\d{3})/, '$1 $2');
-      byId('sessionConnectionLabel').textContent = online ? 'Online · internet on both devices' : 'Offline · same PC and browser profile · Extend displays';
+      byId('sessionConnectionLabel').textContent = 'Same PC and browser profile · Extend displays';
       byId('setupPanel').hidden = true; byId('activeWorkspace').hidden = false;
       byId('returnToExercise').hidden = true; byId('trafficReturnStatus').hidden = true;
       document.body.classList.add('exercise-console');
@@ -1104,24 +1051,17 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
       renderAircraftTabs(); refreshSelectionInputs();
       configureActiveControls();
       byId('startExercise').disabled = true;
-      updateAll(); renderMeeting();
+      updateAll();
       enterWorkspace(byId('activeWorkspace'));
       openStartSetup();
       checkpoint();
-      state.cloudTransport?.start();
-      setStudentDisplayStatus(online
-        ? 'ONLINE ROOM · Open the shared entry page on the other device, select Online room and request admission with this PIN.'
-        : 'SESSION READY · Share this PIN. Join from Controller position on the shared entry page; Open controller entry is optional.');
+      setStudentDisplayStatus('SESSION READY · Share the PIN or select Open controller window to fill it in automatically.');
     } catch (error) {
-      if (generation === attemptGeneration) {
-        cloud?.transport?.close();
-        if (!committed && state.session === previousSession) attemptGeneration = previousGeneration;
-        else { state.cloudTransport?.close(); state.cloudTransport = null; }
-        byId('setupPreview').textContent = error.message;
-      }
-      else cloud?.transport?.close();
+      byId('setupPreview').textContent = error.message;
+    } finally {
+      state.creating = false;
+      if (submit) submit.disabled = false;
     }
-    finally { if (generation === attemptGeneration || !committed && attemptGeneration === previousGeneration && state.session === previousSession) { state.creating = false; if (submit) submit.disabled = false; } }
   }
 
   function truthForSensor(simulation = state.simulation) {
@@ -1182,7 +1122,6 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
 
   function advanceBy(seconds, manual = false) {
     if (!state.simulation || !['running', 'paused'].includes(state.simulation.lifecycle)) return;
-    if (manual && state.cloudTransport && !requireStartup()) return false;
     const steps = Math.round(seconds / .25);
     for (let index = 0; index < steps; index += 1) {
       const previous = state.simulation;
@@ -1399,7 +1338,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
   }
 
   function updateAll() {
-    renderMeeting();
+    startupChecklist?.update(startupOptions());
     if (!state.simulation) return;
     const scopeRange = displayRange();
     const rangeText = `${byId('scopeRange').value === 'auto' ? 'Auto · ' : ''}${Number(scopeRange.toFixed(1))} NM`;
@@ -1408,8 +1347,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     byId('instructorZoomOut').disabled = scopeRange >= 100;
     const snapshot = Core.truthSnapshot(state.simulation), a = snapshot.aircraft, b = snapshot.bearing;
     const voiceSettings = byId('controllerVoiceSettings');
-    voiceSettings.hidden = !['qgh', 'sra', 'surveillance'].includes(snapshot.scenario.exerciseFamily)
-      || Boolean(state.cloudTransport && !state.cloudTransport.controllerVoiceSupported);
+    voiceSettings.hidden = !['qgh', 'sra', 'surveillance'].includes(snapshot.scenario.exerciseFamily);
     const voiceMode = byId('controllerVoiceMode');
     if (voiceMode.value !== state.controllerVoiceMode) voiceMode.value = state.controllerVoiceMode;
     const noHeading = snapshot.scenario.exerciseFamily === 'qgh' && snapshot.scenario.qghProcedure === 'us';
@@ -2185,7 +2123,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
     state.simulation = Core.setLifecycle(state.simulation, 'ready');
     state.accumulator = 0; state.radioAudio = false;
     byId('studentStatus').textContent = 'SEAT RELEASED';
-    byId('studentDetail').textContent = 'The exercise is stopped. Open a Student Display and join with this PIN.';
+    byId('studentDetail').textContent = 'The exercise is stopped. Select Open controller window and join with this PIN.';
     byId('startExercise').disabled = true; byId('pauseExercise').disabled = true;
     byId('pauseExercise').textContent = 'PAUSE'; updateAll();
   });
@@ -2275,6 +2213,6 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
   window.addEventListener('pagehide', () => { if (state.loggingOut) return; saveSetup(); checkpoint(); state.session?.detach?.(); });
   state.heartbeatTimer = setInterval(() => { state.session?.tick(); if (state.session && state.simulation) state.session.heartbeat(state.simulation.simulationSeconds); }, 4000);
   state.runtimeTimer = setInterval(runtimeTick, 100);
-  configureFields(); refreshPresets(); void restoreAttempt(); void initialisePublishedPicker(); state.animationFrame = requestAnimationFrame(frame);
+  configureFields(); refreshPresets(); restoreAttempt(); void initialisePublishedPicker(); state.animationFrame = requestAnimationFrame(frame);
   byId('scenarioForm').setAttribute('data-setup-ready', '');
 })();

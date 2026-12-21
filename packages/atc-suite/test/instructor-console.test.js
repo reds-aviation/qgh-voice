@@ -205,7 +205,7 @@ test('creating a local session keeps the instructor desk without opening a contr
     {...Display,openStudentWindow:options=>{calls.push(options);return {ok:true,window:{closed:false,focus(){}}};}});
   h.setScenarioInput({exerciseFamily:'qgh',qghProcedure:'normal',callsign:'101',approachAircraft:'AC1',runwayOrientationDeg:230,finalTrackDeg:230,
     aircraft:[{aircraftId:'AC1',callsign:'101',initialQteDeg:30,initialRangeNm:20,initialHeadingDeg:210,altitudeFt:10000,speedKt:240,rateDegPerSecond:3}]});
-  h.node('exerciseConnection').value='local';
+
   h.node('scenarioForm').reportValidity=()=>true;h.node('scenarioForm').querySelector=()=>null;
   await h.createSession({preventDefault(){}});
   assert.ok(h.state.session,h.node('setupPreview').textContent);
@@ -214,7 +214,7 @@ test('creating a local session keeps the instructor desk without opening a contr
   assert.equal(h.node('activeWorkspace').hidden,false);
   assert.equal(h.node('exerciseState').textContent,'WAITING');
   assert.match(h.node('exerciseState').title,/share the PIN.*wait for Ready/);
-  assert.match(h.node('studentDisplayStatus').textContent,/shared entry page/);
+  assert.match(h.node('studentDisplayStatus').textContent,/Open controller window/);
 });
 
 test('explicit controller open uses the paired portal and updates new-session PIN without autojoin',()=>{
@@ -222,11 +222,11 @@ test('explicit controller open uses the paired portal and updates new-session PI
   const h=harness('qgh',Session,{...Display,openStudentWindow:options=>{calls.push(options.url);return {ok:true,reason:'opened',window:child};}});
   h.state.session={pin:'123456',sessionId:'first'};
   h.openStudentDisplay();
-  assert.equal(calls[0],'index.html?connection=local&pin=123456#controllerposition');
+  assert.equal(calls[0],'index.html#pin=123456');
   h.openStudentDisplay();assert.equal(calls[1],'focus','same-session exercise is only focused');
-  h.state.session={pin:'654321',sessionId:'second'};h.state.cloudTransport={};
+  h.state.session={pin:'654321',sessionId:'second'};
   h.openStudentDisplay();
-  assert.equal(calls[2],'index.html?connection=online&pin=654321#controllerposition');
+  assert.equal(calls[2],'index.html#pin=654321');
   assert.ok(calls.filter(v=>typeof v==='string').every(v=>!v.includes('join=1')));
 });
 
@@ -400,33 +400,31 @@ test('Traffic setup pauses and returns to the same exercise without replacing ai
   assert.deepEqual(entered,['setupPanel','activeWorkspace']);
 });
 
-test('Create cancellation and a failed online replacement keep the current attempt available to Return', async () => {
-  const h=harness();h.state.running=false;h.state.simulation=Core.setLifecycle(h.state.simulation,'paused');
+test('Create cancellation and a failed local replacement keep the current attempt available to Return', async () => {
+  const h=harness('qgh',{...Session,createInstructorSession(){throw new Error('Session unavailable');}});h.state.running=false;h.state.simulation=Core.setLifecycle(h.state.simulation,'paused');
   const previous=h.state.session, simulation=h.state.simulation, initial=h.state.initialScenario;
   h.node('scenarioForm').reportValidity=()=>true;h.node('scenarioForm').querySelector=()=>null;
   h.context.confirm=()=>false;await h.createSession({preventDefault(){}});
   assert.equal(h.state.session,previous);assert.equal(h.state.simulation,simulation);
-  h.context.confirm=()=>true;h.node('exerciseConnection').value='online';
+  h.context.confirm=()=>true;
   h.setScenarioInput({exerciseFamily:'qgh',qghProcedure:'normal',callsign:'101',approachAircraft:'AC1',runwayOrientationDeg:230,finalTrackDeg:230,
     aircraft:[{aircraftId:'AC1',callsign:'101',initialQteDeg:30,initialRangeNm:20,initialHeadingDeg:210,altitudeFt:10000,speedKt:240,rateDegPerSecond:3}]});
-  h.context.ATCSuiteCloud={prepareHost:async()=>{throw new Error('Room unavailable');}};
   await h.createSession({preventDefault(){}});
   assert.equal(h.state.session,previous);assert.equal(h.state.simulation,simulation);assert.equal(h.state.initialScenario,initial);
-  assert.equal(h.state.creating,false);assert.match(h.node('setupPreview').textContent,/Room unavailable/);
+  assert.equal(h.state.creating,false);assert.match(h.node('setupPreview').textContent,/Session unavailable/);
   h.returnToExercise();assert.equal(h.node('activeWorkspace').hidden,false);
 });
 
 test('a failed replacement leaves the retained SRA student approach references intact', async () => {
-  const h=harness('sra');h.state.running=false;h.state.simulation=Core.setLifecycle(h.state.simulation,'paused');
+  const h=harness('sra',{...Session,createInstructorSession(){throw new Error('Session unavailable');}});h.state.running=false;h.state.simulation=Core.setLifecycle(h.state.simulation,'paused');
   h.state.sra=Sensors.createSraReferences({runwayHeadingDeg:230,terminationRangeNm:.5});
   const references=h.state.sra,sensor=h.state.sensor;
   h.node('scenarioForm').reportValidity=()=>true;h.node('scenarioForm').querySelector=()=>null;
-  h.node('exerciseConnection').value='online';
+
   h.setScenarioInput({exerciseFamily:'surveillance',callsign:'201',approachAircraft:'AC1',runwayOrientationDeg:150,finalTrackDeg:150,
     aircraft:[{aircraftId:'AC1',callsign:'201',initialQteDeg:30,initialRangeNm:20,initialHeadingDeg:210,altitudeFt:10000,speedKt:240,rateDegPerSecond:3}]});
-  h.context.ATCSuiteCloud={prepareHost:async()=>{throw new Error('Room unavailable');}};
   await h.createSession({preventDefault(){}});
-  assert.match(h.node('setupPreview').textContent,/Room unavailable/);
+  assert.match(h.node('setupPreview').textContent,/Session unavailable/);
   assert.equal(h.state.sensor,sensor);
   assert.equal(h.state.sra,references,'failed candidate preparation must not erase the current SRA reference geometry');
 });
@@ -440,7 +438,7 @@ test('replacing an exercise from Traffic setup clears the previous sensor pictur
   h.state.lastRenderedEvent=4;h.node('eventLog').children=[oldEvent];
   h.setScenarioInput({exerciseFamily:'sra',callsign:'201',approachAircraft:'AC1',runwayOrientationDeg:150,finalTrackDeg:150,
     aircraft:[{aircraftId:'AC1',callsign:'201',initialQteDeg:30,initialRangeNm:20,initialHeadingDeg:210,altitudeFt:10000,speedKt:240,rateDegPerSecond:3}]});
-  h.node('exerciseConnection').value='local';h.node('scenarioForm').reportValidity=()=>true;h.node('scenarioForm').querySelector=()=>null;
+  h.node('scenarioForm').reportValidity=()=>true;h.node('scenarioForm').querySelector=()=>null;
   await h.createSession({preventDefault(){}});
   assert.equal(h.state.simulation.scenario.exerciseFamily,'sra',h.node('setupPreview').textContent);
   assert.equal(h.state.latestObservation,null);assert.equal(h.state.lastRecordedObservation,null);
@@ -468,11 +466,11 @@ test('Start moves the view from setup into the active scope through the common w
   assert.equal(h.state.simulation.lifecycle, 'running');
 });
 
-test('a fresh online SRA room after terminated QGH clears prior admission and readiness in both session displays', async () => {
+test('a fresh local SRA session after terminated QGH clears prior admission and readiness in both session displays', async () => {
   const hub = Session.createFakeTransportHub();
   // The harness runs the page in a separate VM realm. The real session codec
   // correctly rejects foreign prototypes, so cross that test boundary as JSON.
-  const h = harness('qgh', {...Session, createInstructorSession: options => {
+  const h = harness('qgh', {...Session, createLocalSessionTransport:({channelName})=>hub.createTransport(channelName), createInstructorSession: options => {
     const session = Session.createInstructorSession({...options, publicMetadata:JSON.parse(JSON.stringify(options.publicMetadata))});
     return {...session, publishObservation: (observation, time) => session.publishObservation(JSON.parse(JSON.stringify(observation)), time),
       updatePublicMetadata: (metadata, time) => session.updatePublicMetadata(JSON.parse(JSON.stringify(metadata)), time)};
@@ -488,10 +486,8 @@ test('a fresh online SRA room after terminated QGH clears prior admission and re
     aircraft:[{aircraftId:'AC1',callsign:'201',aircraftType:'fighter',initialQteDeg:330,initialRangeNm:20,
       initialHeadingDeg:150,altitudeFt:10000,speedKt:240,rateDegPerSecond:3,verticalRateFpm:1000}]};
   h.setScenarioInput(input);
-  h.node('exerciseFamily').value = 'sra'; h.node('exerciseConnection').value = 'online';
+  h.node('exerciseFamily').value = 'sra';
   h.node('scenarioForm').reportValidity = () => true; h.node('scenarioForm').querySelector = () => null;
-  const transport = {...hub.createTransport('new-room'), connected:true, start(){}};
-  h.context.ATCSuiteCloud = {prepareHost:async () => ({pin:'654321',sessionId:'new-sra-room',transport})};
   await h.createSession({preventDefault(){}});
   assert.equal(h.state.session?.snapshot().state, 'waiting', h.node('setupPreview').textContent);
   assert.equal(h.state.session.snapshot().admittedClientId, null);
@@ -504,12 +500,12 @@ test('a fresh online SRA room after terminated QGH clears prior admission and re
   assert.equal(h.node('admitStudent').hidden, true); assert.equal(h.node('rejectStudent').hidden, true);
   assert.equal(h.state.pendingClient, null); assert.equal(h.state.radioAudio, false);
   assert.equal(h.node('pauseExercise').textContent, 'PAUSE'); assert.equal(h.state.accumulator, 0);
-  const student = Session.createStudentSession({pin:'654321', clientId:'new-student', transport:hub.createTransport('new-room'),
-    discovery:{pin:'654321',sessionId:'new-sra-room',channelName:'new-room',expiresAt:Date.now()+60000}});
+  const student = Session.createStudentSession({pin:h.state.session.pin, clientId:'new-student', storage:h.context.localStorage,
+    transportFactory:channelName=>hub.createTransport(channelName)});
   student.requestJoin(); assert.equal(h.state.session.admit(student.clientId), true); student.ready();
   const Meeting = require('../../procedural-beta/static/meeting-room.js');
   h.context.ATCSuiteMeeting = {startupReadiness: options => Meeting.startupReadiness(options)};
-  assert.equal(h.startExercise(), true, 'The admitted, Ready online controller can start without Meet'); assert.equal(student.snapshot().state, 'running');
+  assert.equal(h.startExercise(), true, 'The admitted, Ready local controller can start'); assert.equal(student.snapshot().state, 'running');
   assert.equal(h.node('pauseExercise').textContent, 'PAUSE');
   h.advanceWallElapsed(1); const elapsed = h.state.simulation.simulationSeconds;
   assert.equal(elapsed, 1);
@@ -550,7 +546,7 @@ test('only 15 RPM and QGH/SRA/vectoring are offered in instructor setup', () => 
   assert.match(radar, /value="15"/); assert.doesNotMatch(radar, /value="(?:10|12)"/);
 });
 
-function deferredRecoveryHarness() {
+function legacyRecoveryHarness() {
   const hub = Session.createFakeTransportHub();
   const h = harness('qgh', { ...Session,
     createInstructorSession: options => Session.createInstructorSession({ ...options, publicMetadata: JSON.parse(JSON.stringify(options.publicMetadata)) }),
@@ -559,40 +555,40 @@ function deferredRecoveryHarness() {
   const previous = Session.createInstructorSession({ pin:'654321', sessionId:'saved-old-room', transport:hub.createTransport('saved-old-room'), publicMetadata:{mode:'qgh'} });
   h.context.sessionStorage.setItem('atc-suite.instructor-attempt.v1', JSON.stringify({ version:1, simulation:h.state.simulation,
     protocol:previous.recoverySnapshot(), cloud:{room:'saved-old-room'}, review:h.state.review.snapshot(), trainingTimeRate:1 }));
-  h.context.ATCSuiteMeeting = { normalizeMeetUrl:value => value };
-  let resolveRecovery, closed = 0;
-  h.context.ATCSuiteCloud = { prepareHost:() => new Promise(resolve => { resolveRecovery = resolve; }) };
-  const pending = h.restoreAttempt();
-  assert.equal(typeof resolveRecovery, 'function', 'fixture reaches pending online recovery');
-  const transport = hub.createTransport('saved-old-room');
-  const finish = () => resolveRecovery({ pin:'654321', sessionId:'saved-old-room', transport:{ ...transport, connected:true, start(){}, close(){closed++;transport.close();} } });
-  return { h, pending, finish, get closed(){return closed;}, cleanup(){h.state.session?.close();previous.close();} };
+  h.state.session = null; h.state.simulation = null;
+  const calls = [];
+  h.context.ATCSuiteCloud = { prepareHost: (...args) => calls.push(args) };
+  h.restoreAttempt();
+  assert.equal(h.state.session, null); assert.equal(h.state.simulation, null);
+  assert.equal(calls.length, 0);
+  assert.match(h.node('setupPreview').textContent, /new PIN/);
+  return { h, calls, cleanup(){h.state.session?.close();previous.close();} };
 }
 
-test('slow saved online recovery cannot overwrite a newly created local exercise or PIN', async () => {
-  const fixture = deferredRecoveryHarness(), {h} = fixture;
+test('a saved online recovery stays closed and permits a fresh local exercise', async () => {
+  const fixture = legacyRecoveryHarness(), {h} = fixture;
   try {
-    h.node('exerciseConnection').value = 'local'; h.node('exerciseFamily').value = 'surveillance';
+    h.node('exerciseFamily').value = 'surveillance';
     h.node('scenarioForm').reportValidity = () => true; h.node('scenarioForm').querySelector = () => null;
     h.setScenarioInput({ exerciseFamily:'surveillance', qghProcedure:'normal', callsign:'201', approachAircraft:'AC1', runwayOrientationDeg:230, finalTrackDeg:230,
       surveillanceProfile:'primary', aircraft:[{aircraftId:'AC1',callsign:'201',initialQteDeg:30,initialRangeNm:20,initialHeadingDeg:210,altitudeFt:10000,speedKt:240,rateDegPerSecond:3}] });
     await h.createSession({preventDefault(){}});
-    const session = h.state.session, simulation = h.state.simulation, pin = h.node('sessionPin').textContent;
-    fixture.finish(); await fixture.pending;
-    assert.equal(h.state.session, session); assert.equal(h.state.simulation, simulation);
-    assert.equal(h.node('sessionPin').textContent, pin); assert.equal(h.state.simulation.scenario.exerciseFamily, 'surveillance');
-    assert.equal(fixture.closed, 1, 'obsolete recovered transport is closed');
+    assert.ok(h.state.session);
+    assert.equal(h.state.simulation.scenario.exerciseFamily, 'surveillance');
+    assert.notEqual(h.state.session.sessionId, 'saved-old-room');
+    assert.equal(fixture.calls.length, 0);
+    assert.equal(JSON.parse(h.context.sessionStorage.getItem('atc-suite.instructor-attempt.v1')).cloud, undefined);
     assert.doesNotMatch(h.node('commandStatus').textContent, /ATTEMPT RESTORED/);
   } finally { fixture.cleanup(); }
 });
 
-test('retry cancels pending online recovery and leaves editable setup without resurrecting the old attempt', async () => {
-  const fixture = deferredRecoveryHarness(), {h} = fixture;
+test('retry leaves editable setup without resurrecting the old attempt', async () => {
+  const fixture = legacyRecoveryHarness(), {h} = fixture;
   try {
-    h.retryScenario(); fixture.finish(); await fixture.pending;
-    assert.equal(h.state.session, null); assert.equal(h.state.simulation, null); assert.equal(h.state.cloudTransport, null);
+    h.retryScenario();
+    assert.equal(h.state.session, null); assert.equal(h.state.simulation, null);
     assert.equal(h.node('setupPanel').hidden, false); assert.equal(h.node('activeWorkspace').hidden, true);
-    assert.equal(fixture.closed, 1, 'cancelled recovery transport is closed');
+    assert.equal(fixture.calls.length, 0);
     assert.doesNotMatch(h.node('commandStatus').textContent, /ATTEMPT RESTORED/);
   } finally { fixture.cleanup(); }
 });
@@ -602,22 +598,21 @@ test('instructor Logout terminates the admitted session, stops local work and re
  const host=Session.createInstructorSession({pin:'654321',storage,transportFactory,publicMetadata:{mode:'qgh'}});
  const student=Session.createStudentSession({pin:host.pin,storage,transportFactory});student.requestJoin();host.admit(student.clientId);student.ready();host.start();
  h.state.session=host;h.state.running=true;h.state.reviewPlaying=true;
- const closed=[],cancelled=[];h.context.clearInterval=id=>cancelled.push(id);h.context.cancelAnimationFrame=id=>cancelled.push(id);
+ const cancelled=[];h.context.clearInterval=id=>cancelled.push(id);h.context.cancelAnimationFrame=id=>cancelled.push(id);
  h.state.heartbeatTimer=21;h.state.runtimeTimer=22;h.state.animationFrame=23;
  h.state.clickTimer=h.context.setTimeout(()=>assert.fail('pending scope click survived logout'));
- h.state.cloudTransport={async sync(){assert.equal(student.snapshot().reason,'instructor-logout');closed.push('sync');},close(){closed.push('close');}};
  h.context.sessionStorage.setItem('atc-suite.instructor-attempt.v1','progress');h.context.sessionStorage.setItem('atc-suite-host-auth','identity');h.context.sessionStorage.setItem('atc-suite.saved-exercises.v1','saved-library');
  assert.equal(h.shellOptions.onLogout,h.logout);assert.equal(h.shellOptions.hasAttempt(),true);await h.shellOptions.onLogout();
  assert.equal(h.shellOptions.hasAttempt(),false);
- assert.equal(student.snapshot().state,'terminated');assert.equal(student.snapshot().reason,'instructor-logout');assert.deepEqual(closed,['sync','close']);
+ assert.equal(student.snapshot().state,'terminated');assert.equal(student.snapshot().reason,'instructor-logout');
  assert.deepEqual(cancelled,[21,22,23]);assert.equal(h.state.running,false);assert.equal(h.state.reviewPlaying,false);assert.equal(h.state.session,null);assert.equal(h.state.simulation,null);h.flush();h.checkpoint();
  assert.equal(h.context.sessionStorage.getItem('atc-suite.instructor-attempt.v1'),null);assert.equal(h.context.sessionStorage.getItem('atc-suite-host-auth'),null);assert.equal(h.context.sessionStorage.getItem('atc-suite.saved-exercises.v1'),'saved-library');student.close();
 });
 
-test('instructor Logout invalidates pending saved-room recovery before returning Home',async()=>{
- const fixture=deferredRecoveryHarness(),{h}=fixture;
- try{await h.shellOptions.onLogout();fixture.finish();await fixture.pending;
- assert.equal(h.state.session,null);assert.equal(h.state.simulation,null);assert.equal(h.state.cloudTransport,null);assert.equal(fixture.closed,1);assert.equal(h.context.sessionStorage.getItem('atc-suite.instructor-attempt.v1'),null);
+test('instructor Logout clears old remote recovery without contacting a server',async()=>{
+ const fixture=legacyRecoveryHarness(),{h}=fixture;
+ try{await h.shellOptions.onLogout();
+ assert.equal(h.state.session,null);assert.equal(h.state.simulation,null);assert.equal(fixture.calls.length,0);assert.equal(h.context.sessionStorage.getItem('atc-suite.instructor-attempt.v1'),null);
  }finally{fixture.cleanup();}
 });
 

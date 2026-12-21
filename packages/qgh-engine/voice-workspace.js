@@ -1974,7 +1974,7 @@ No alternative licence is designated for this CPAL version. Historical MIT relea
   }
 
   function createOfflineVoiceDock() {
-    const dock = documentRef.createElement('aside');
+    const dock = documentRef.createElement('section');
     dock.className = 'voice-dock';
     dock.setAttribute('aria-label', 'Offline voice controls');
 
