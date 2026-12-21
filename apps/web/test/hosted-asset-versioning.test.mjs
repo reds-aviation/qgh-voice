@@ -14,7 +14,7 @@ import {tmpdir} from 'node:os';
 import {dirname, join, resolve} from 'node:path';
 import test from 'node:test';
 import vm from 'node:vm';
-import {createHostedHeaderRevision, headerAssetPaths, releaseQueryGuard, versionHostedAssets} from '../../../scripts/version-hosted-assets.mjs';
+import {createHostedHeaderRevision, createHostedRuntimeRevision, headerAssetPaths, releaseQueryGuard, versionHostedAssets} from '../../../scripts/version-hosted-assets.mjs';
 
 const root = resolve(import.meta.dirname, '../../..');
 const revision = '2026.10.03.5';
@@ -105,7 +105,7 @@ async function shellHarness(kind, currentRevision = revision, headerRevision) {
   const version = isRoot ? '5.0.5' : '0.2.9-beta.1';
   const template = await readFile(resolve(root,isRoot?'apps/web/static/service-worker.js':'apps/suite-web/static/service-worker.js'),'utf8');
   const proc = isRoot ? './procedural-beta/' : '../procedural-beta/';
-  const paths = ['scope-workspace.css','chart-workshop.js','procedural-engine.wasm','india-airspace.json','browser-worker.js','service-worker.js'].map(path=>proc+path);
+  const paths = ['browser-client.js','scope-workspace.css','chart-workshop.js','procedural-engine.wasm','india-airspace.json','browser-worker.js','service-worker.js'].map(path=>proc+path);
   const suiteRoot = isRoot ? './' : '../';
   paths.push(...['suite-appearance.css','suite-appearance.js','desk-header.css','desk-header.js'].map(name => suiteRoot + name));
   paths.push('../flow-theme.css','./pilot-voices/manifest.json','./vendor/pilot-tts/model.wasm');
@@ -202,8 +202,52 @@ for (const kind of ['root','instructor']) {
   });
 }
 
+test('a waiting update cannot mix new entry pages with cached code for the previous connection form', async t => {
+  const output = await mkdtemp(join(tmpdir(), 'qgh-runtime-update-'));
+  t.after(() => rm(output, {recursive:true,force:true}));
+  const release = '1.0.16';
+  const files = {
+    'procedural-beta/index.html': '<select id="session-mode"></select><script src="browser-client.js"></script>',
+    'procedural-beta/browser-client.js': "document.getElementById('session-mode').querySelector('option');",
+    'procedural-beta/procedural.js': "import './chart-workshop.js';",
+    'procedural-beta/chart-workshop.js': 'export const chart = true;',
+    'instructor-led/index.html': '<script src="suite-entry.js"></script>',
+    'instructor-led/suite-entry.js': 'const mode = "online";'
+  };
+  for (const [file, value] of Object.entries(files)) {
+    await mkdir(dirname(join(output,file)), {recursive:true});
+    await writeFile(join(output,file), value);
+  }
+  const key = () => createHostedRuntimeRevision(output, release);
+  const original = await key();
+  assert.equal(await key(), original, 'identical inputs must reuse the installed cache');
+  for (const [file, value] of Object.entries(files)) {
+    await writeFile(join(output,file), value + '\n');
+    assert.notEqual(await key(), original, file);
+    await writeFile(join(output,file), value);
+  }
+  await writeFile(join(output,'procedural-beta/index.html'), '<script src="browser-client.js"></script>');
+  await writeFile(join(output,'procedural-beta/browser-client.js'), "await import('./procedural.js');");
+  const current = await key();
+  await versionHostedAssets(output,current);
+  for (const [kind, path] of [['root','procedural-beta/browser-client.js'],['instructor','instructor-led/suite-entry.js']]) {
+    const page = await readFile(join(output,dirname(path),'index.html'),'utf8');
+    const request = new Request(new URL(page.match(/src="([^"]+)"/)[1],new URL(path,base)));
+    const canonical = new URL(path,base).href;
+    assert.equal(request.url,canonical+'?release='+current);
+    for (const stale of [release,original]) {
+      const old = await shellHarness(kind,stale);
+      assert.equal(old.key(new Request(canonical+'?release='+stale)).url,canonical);
+      old.fetch({request,respondWith(){assert.fail('a stale worker intercepted the new entry script');}});
+      assert.equal(old.matches.length,0);
+    }
+    const fresh = await shellHarness(kind,current);
+    assert.equal(fresh.key(request).url,canonical);
+  }
+});
+
 test('hosted qualification runs after the final generated content and both worker guards use it', async () => {
   const build = await readFile(resolve(root,'scripts/build-procedural-beta.mjs'),'utf8');
-  assert.ok(build.indexOf('await versionHostedAssets(outputRoot, manifest.version, headerRevision)')>build.indexOf('await buildInstalledBrand(outputRoot, root)'));
+  assert.ok(build.indexOf('await versionHostedAssets(outputRoot, runtimeRevision, headerRevision)')>build.indexOf('await buildInstalledBrand(outputRoot, root)'));
   assert.throws(()=>releaseQueryGuard("x';attack()//"),/Invalid hosted asset revision/);
 });

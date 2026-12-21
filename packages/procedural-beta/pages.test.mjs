@@ -27,7 +27,12 @@ test('Pages package: guide links, assets, unique IDs and safe offline room route
   const {document:home}=parseHTML(readFileSync(resolve(dist,'index.html'),'utf8'));
   const headerRelease=new URL(home.querySelector('link[href*="suite-appearance.css"]').getAttribute('href'),base).searchParams.get('release');
   assert.ok(headerRelease?.startsWith(release+'-ui-') && /-ui-[0-9a-f]{12}$/.test(headerRelease),'the header uses a content-specific release');
-  const assetRelease = path => headerAssetPaths.includes(path) ? headerRelease : release;
+  const {document:proceduralEntry}=parseHTML(readFileSync(resolve(dist,'procedural-beta/index.html'),'utf8'));
+  const runtimeRelease=new URL(proceduralEntry.querySelector('script[src*="browser-client.js"]').getAttribute('src'),base).searchParams.get('release');
+  assert.ok(runtimeRelease?.startsWith(release+'-web-') && /-web-[0-9a-f]{12}$/.test(runtimeRelease),'installed clients must request the code for this build');
+  const assetRelease = path => headerAssetPaths.includes(path) ? headerRelease : runtimeRelease;
+  const client=readFileSync(resolve(dist,'procedural-beta/browser-client.js'),'utf8');
+  assert.ok(client.includes(`import('./procedural.js?release=${runtimeRelease}')`),'the entry point and lazy-loaded desk use the same build');
   for(const file of ['offline-setup.html','offline-setup.md','offline-guide.css']) assert.equal(existsSync(resolve(dist,file)),false,'private handbook must not be published');
   const pages=['index.html','qgh.html','single.html','tactical.html','training-centre.html','user-guide.html','instructor-led/index.html','instructor-led/instructor.html','instructor-led/student.html','instructor-led/training-guide.html','procedural-beta/index.html','procedural-beta/procedural.html','procedural-beta/procedural-guide.html'];
   const redirects=new Set(['user-guide.html','instructor-led/training-guide.html','procedural-beta/procedural-guide.html']);
@@ -147,6 +152,11 @@ test('Pages package: guide links, assets, unique IDs and safe offline room route
   for (const file of ['account.html', 'desk-header.css', 'desk-header.js']) {
     const publicUrl = new URL(file, base);
     assert.equal(sw.shellCacheKey(new Request(publicUrl))?.url, publicUrl.href, file);
+  }
+  for(const file of ['browser-client.js','procedural.js','traffic-setup.js']) {
+    const url=new URL('procedural-beta/'+file,base);
+    assert.equal(sw.shellCacheKey(new Request(url+'?release='+release)),null,'retired runtime key must not match the new cache');
+    assert.equal(sw.shellCacheKey(new Request(url+'?release='+runtimeRelease)).url,url.href);
   }
   assert.equal(sw.shellCacheKey(new Request(new URL('flow-theme.css?release='+headerRelease,base))).url,new URL('flow-theme.css',base).href);
   assert.equal(sw.shellCacheKey(new Request(new URL('flow-theme.css?release='+release,base))),null);

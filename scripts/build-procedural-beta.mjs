@@ -13,7 +13,7 @@ import {buildEntryTheme} from './build-entry-theme.mjs';
 import {buildInstalledBrand} from './build-installed-brand.mjs';
 import {addLicenseFooter} from './build-license-notice.mjs';
 import {verifyProceduralScopeVisuals} from './sync-procedural-scope-visuals.mjs';
-import {createHostedHeaderRevision, releaseQueryGuard, versionHostedAssets} from './version-hosted-assets.mjs';
+import {createHostedHeaderRevision, createHostedRuntimeRevision, releaseQueryGuard, versionHostedAssets} from './version-hosted-assets.mjs';
 import {readFile, writeFile, mkdir, copyFile} from 'node:fs/promises';
 import {resolve, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -129,10 +129,8 @@ export async function buildProceduralBeta(outputRoot) {
   sw = freshPrecache(sw);
   // Refresh installed web apps when the shared interface changes between native releases.
   const headerRevision = await createHostedHeaderRevision(outputRoot, manifest.version);
-  const shellHash = createHash('sha256').update(JSON.stringify(manifest.files)).update(headerRevision);
-  for (const asset of ['account.html', 'instructor-led/suite-cloud.js']) {
-    shellHash.update(await readFile(resolve(outputRoot, asset)));
-  }
+  const runtimeRevision = await createHostedRuntimeRevision(outputRoot, manifest.version);
+  const shellHash = createHash('sha256').update(JSON.stringify(manifest.files)).update(headerRevision).update(runtimeRevision);
   const roomCacheRevision = shellHash.digest('hex').slice(0, 12);
   sw = sw.replace(/(const CACHE_NAME = `[^`]+)(`;)/, `$1-suite-${manifest.version}-${roomCacheRevision}$2`);
   sw = sw.replace("  './index.html',","  './index.html',\n  './qgh.html',\n  './suite-landing.css',\n  './suite-landing-register.js',\n  './hero-airspace.webp',\n  './hero-airspace-760.webp',\n  './hero-radar.js',\n  './qgh-towers.webp',\n  './procedural-airspace.webp',\n  './aircraft-icon.webp',\n  './instructor-icon.webp',\n  './iaf-roundel.png',");
@@ -155,13 +153,13 @@ export async function buildProceduralBeta(outputRoot) {
     && [...requestUrl.searchParams.keys()].every(key => ['position','connection'].includes(key))
     && requestUrl.searchParams.get('position') === 'student'
     && ['online','local',null].includes(requestUrl.searchParams.get('connection'));
-  ${releaseQueryGuard(manifest.version, headerRevision)}
+  ${releaseQueryGuard(runtimeRevision, headerRevision)}
   if (requestUrl.search && !isRoomWorker && !isControllerPage && !isSuiteAsset) {`);
   await writeFile(swPath,sw);
   const instructorSWPath = resolve(outputRoot,'instructor-led/service-worker.js');
   let instructorSW = await readFile(instructorSWPath,'utf8');
   instructorSW = instructorSW.replace('const APP_SHELL = [', "const APP_SHELL = [\n  '../flow-theme.css',\n  '../iaf-theme.css',\n  '../exercise-motion.js',\n  '../desk-header.js',\n  '../desk-header.css',\n  '../suite-appearance.js',\n  '../suite-appearance.css',\n  '../appearance-dark.css',\n  '../iaf-roundel.png',\n  '../qgh-cloudbreak.webp',\n  '../qgh-towers.webp',\n  '../hero-airspace.webp',\n  '../fonts/ibm-plex-sans-400.ttf',\n  '../fonts/ibm-plex-sans-600.ttf',\n  '../fonts/ibm-plex-mono-500.ttf',\n  '../suite-landing-register.js',");
-  instructorSW = instructorSW.replace('  if (requestUrl.search) {', `  ${releaseQueryGuard(manifest.version, headerRevision, '../')}
+  instructorSW = instructorSW.replace('  if (requestUrl.search) {', `  ${releaseQueryGuard(runtimeRevision, headerRevision, '../')}
   if (requestUrl.search && !isSuiteAsset) {`);
   instructorSW = freshPrecache(instructorSW);
   instructorSW = instructorSW.replace(/(const CACHE_NAME = `[^`]+)(`;)/, `$1-guide-${manifest.version}-${roomCacheRevision}$2`)
@@ -177,6 +175,6 @@ export async function buildProceduralBeta(outputRoot) {
     const html = await readFile(path, 'utf8');
     await writeFile(path, addLicenseFooter(html, page.startsWith('procedural-beta/') ? '../' : ''), 'utf8');
   }
-  await versionHostedAssets(outputRoot, manifest.version, headerRevision);
+  await versionHostedAssets(outputRoot, runtimeRevision, headerRevision);
   console.log(`Built ATS SIM BOX Version 1 with Procedural (${manifest.version})`);
 }

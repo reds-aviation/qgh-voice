@@ -38,12 +38,8 @@ function safeRevision(revision) {
   return revision;
 }
 
-// Existing workers and their room names are lifetime identities, not hot-swap
-// targets. Their imports/WASM are qualified when a fresh worker is loaded.
-export async function versionHostedAssets(outputRoot, revision, headerRevision = revision) {
-  safeRevision(revision);
-  safeRevision(headerRevision);
-  const root = resolve(outputRoot), files = [];
+async function hostedFiles(root) {
+  const files = [];
   async function inventory(directory) {
     for (const entry of await readdir(directory, {withFileTypes:true})) {
       const path = resolve(directory, entry.name);
@@ -52,6 +48,29 @@ export async function versionHostedAssets(outputRoot, revision, headerRevision =
     }
   }
   await inventory(root);
+  return files.sort();
+}
+
+// Navigation can deliver new HTML while the previous worker still controls
+// the window. Give the page and its whole module graph a build-specific key,
+// even when the installed application version hasn't changed.
+export async function createHostedRuntimeRevision(outputRoot, revision) {
+  safeRevision(revision);
+  const root = resolve(outputRoot), hash = createHash('sha256');
+  for (const path of await hostedFiles(root)) {
+    if (!assetExtension.test(path) && !path.endsWith('.html')) continue;
+    if (integrityManaged.test(path) || headerAssetPaths.includes(path) || /(?:^|\/)service-worker\.js$/.test(path)) continue;
+    hash.update(path).update('\0').update(await readFile(resolve(root, path))).update('\0');
+  }
+  return safeRevision(revision + '-web-' + hash.digest('hex').slice(0,12));
+}
+
+// Existing workers and their room names are lifetime identities, not hot-swap
+// targets. Their imports/WASM are qualified when a fresh worker is loaded.
+export async function versionHostedAssets(outputRoot, revision, headerRevision = revision) {
+  safeRevision(revision);
+  safeRevision(headerRevision);
+  const root = resolve(outputRoot), files = await hostedFiles(root);
   const assets = new Set(files.filter(path => assetExtension.test(path) && !integrityManaged.test(path)));
   function qualify(reference, emitter) {
     if (/^(?:[a-z][a-z0-9+.-]*:|\/|#)/i.test(reference)) return reference;
